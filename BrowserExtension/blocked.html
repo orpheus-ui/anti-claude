@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Connection blocked · Anti-Claude</title>
+  <link rel="stylesheet" href="blocked.css">
+  <script src="blocked.js" defer></script>
+</head>
+<body>
+  <header><span class="mark" aria-hidden="true">a/c</span><span>anti-claude</span><span class="local">ON YOUR MAC</span></header>
+  <main>
+    <div class="eyebrow"><span class="dot"></span> CONNECTION PAUSED</div>
+    <h1>Claude is blocked.<br>Connect your VPN.</h1>
+    <p class="lead">Anti-Claude blocked this connection.</p>
+    <p id="explanation">Connect to your VPN to access Claude. Anti-Claude detects your VPN automatically and checks that protection is ready before you continue.</p>
+    <div class="status" role="status" aria-live="polite"><span class="status-dot"></span><span id="status-text">Checking your connection…</span></div>
+    <button id="retry" type="button">Check again <span aria-hidden="true">↗</span></button>
+    <p class="hint">Using a browser proxy? Claude Desktop still needs a VPN tunnel.</p>
+  </main>
+  <footer><span>Your connection stays on your terms.</span><span>LOCAL &amp; OPEN SOURCE</span></footer>
+</body>
+</html>

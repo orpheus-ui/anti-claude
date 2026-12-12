@@ -1,0 +1,542 @@
+// !$*UTF8*$!
+{
+	"archiveVersion" = 1;
+	"classes" = {
+	};
+	"objectVersion" = 56;
+	"objects" = {
+		"5CE80E5C0EEC46D453778C6F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.xcconfig";
+			"path" = "Configuration/Base.xcconfig";
+			"sourceTree" = "<group>";
+		};
+		"496703B393A9261CFAFFBC7F" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"includeInIndex" = 0;
+			"path" = "AntiClaude.app";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"85301ADFAEFF299105491DC4" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.system-extension";
+			"includeInIndex" = 0;
+			"path" = "AntiClaudeFilter.systemextension";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"948A12CD0C23A15D44071217" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "compiled.mach-o.executable";
+			"includeInIndex" = 0;
+			"path" = "GuardBridge";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"22205471A27EC101F07A08B9" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardCore/Packet.swift";
+			"sourceTree" = "<group>";
+		};
+		"244A85AD5ECDD72318F7D3FC" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "22205471A27EC101F07A08B9";
+		};
+		"80B5493B5C2DE8EEDF045184" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardCore/Policy.swift";
+			"sourceTree" = "<group>";
+		};
+		"5B8FC4D7FC44758DFE25BE29" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "80B5493B5C2DE8EEDF045184";
+		};
+		"6C69577244D42E5C28496B99" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardCore/ProtectionState.swift";
+			"sourceTree" = "<group>";
+		};
+		"E0616BF43ECE932164A42A2B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6C69577244D42E5C28496B99";
+		};
+		"2F460DD45626EF13634988C0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardCore/TunnelInterface.swift";
+			"sourceTree" = "<group>";
+		};
+		"0DF21395DD8347FC7B55E26F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "2F460DD45626EF13634988C0";
+		};
+		"80DBF2BC396FF427784E8C42" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardCore/VPNDetection.swift";
+			"sourceTree" = "<group>";
+		};
+		"116B6012AE9B94233F175CA4" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "80DBF2BC396FF427784E8C42";
+		};
+		"3A8535EDD8741B947D1B76CD" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/AntiClaude/AntiClaudeApp.swift";
+			"sourceTree" = "<group>";
+		};
+		"612F33C92A509864D5351821" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "3A8535EDD8741B947D1B76CD";
+		};
+		"2E79850A99647BEF8875EA36" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/AntiClaude/AppModel.swift";
+			"sourceTree" = "<group>";
+		};
+		"4650DD2C161310ECC933D281" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "2E79850A99647BEF8875EA36";
+		};
+		"1D9D1BDBD0633B8BFC206A62" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/AntiClaude/GuardPanel.swift";
+			"sourceTree" = "<group>";
+		};
+		"E81F3A2F27C9841675D0A1E8" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1D9D1BDBD0633B8BFC206A62";
+		};
+		"A6207C414FC0B3B11E28B8B7" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ("244A85AD5ECDD72318F7D3FC", "5B8FC4D7FC44758DFE25BE29", "E0616BF43ECE932164A42A2B", "0DF21395DD8347FC7B55E26F", "116B6012AE9B94233F175CA4", "612F33C92A509864D5351821", "4650DD2C161310ECC933D281", "E81F3A2F27C9841675D0A1E8");
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"0BF78EB9ED8FF38BEDE6C15C" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"633E11F2F929593075136E86" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "image.icns";
+			"path" = "Assets/AppIcon.icns";
+			"sourceTree" = "<group>";
+		};
+		"9DEF7B45CBBCBDCE90BC19AD" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "633E11F2F929593075136E86";
+		};
+		"5AA8ABE5276DAE30B363999A" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ("9DEF7B45CBBCBDCE90BC19AD");
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"4CF10EB9481DCE26CA8BEF0F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "85301ADFAEFF299105491DC4";
+			"settings" = {
+				"ATTRIBUTES" = ("CodeSignOnCopy", "RemoveHeadersOnCopy");
+			};
+		};
+		"E5295EBF6B798CD102A1285D" = {
+			"isa" = "PBXCopyFilesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"dstPath" = "$(CONTENTS_FOLDER_PATH)/Library/SystemExtensions";
+			"dstSubfolderSpec" = 16;
+			"files" = ("4CF10EB9481DCE26CA8BEF0F");
+			"name" = "Embed AntiClaudeFilter";
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"3AA8FB1A37B2C15C986EA6D5" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "244210E48437B6556980A702";
+			"proxyType" = 1;
+			"remoteGlobalIDString" = "47CFBC72CD0A1A3BE06C8D53";
+			"remoteInfo" = "AntiClaudeFilter";
+		};
+		"225731C6911B55BEF55018CC" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "47CFBC72CD0A1A3BE06C8D53";
+			"targetProxy" = "3AA8FB1A37B2C15C986EA6D5";
+		};
+		"A40114F0B9F2A0D9E88CC502" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "948A12CD0C23A15D44071217";
+			"settings" = {
+				"ATTRIBUTES" = ("CodeSignOnCopy", "RemoveHeadersOnCopy");
+			};
+		};
+		"D8853D683342A2B704597874" = {
+			"isa" = "PBXCopyFilesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"dstPath" = "";
+			"dstSubfolderSpec" = 6;
+			"files" = ("A40114F0B9F2A0D9E88CC502");
+			"name" = "Embed GuardBridge";
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"981755D35277A26859064FB2" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "244210E48437B6556980A702";
+			"proxyType" = 1;
+			"remoteGlobalIDString" = "3BAD73644A0B7C13B0C42573";
+			"remoteInfo" = "GuardBridge";
+		};
+		"B24ADAAF621E30B66D3BA6D8" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "3BAD73644A0B7C13B0C42573";
+			"targetProxy" = "981755D35277A26859064FB2";
+		};
+		"ECF3200158E6389E4469D860" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"baseConfigurationReference" = "5CE80E5C0EEC46D453778C6F";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"SDKROOT" = "macosx";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"SWIFT_COMPILATION_MODE" = "singlefile";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/../Frameworks");
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"SKIP_INSTALL" = "NO";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.anticlaude.AntiClaude";
+				"INFOPLIST_FILE" = "Configuration/App-Info.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Configuration/App.entitlements";
+			};
+		};
+		"E91FC2C59ACC656D7DABD3C5" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"baseConfigurationReference" = "5CE80E5C0EEC46D453778C6F";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"SDKROOT" = "macosx";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+				"SWIFT_COMPILATION_MODE" = "wholemodule";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/../Frameworks");
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"SKIP_INSTALL" = "NO";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.anticlaude.AntiClaude";
+				"INFOPLIST_FILE" = "Configuration/App-Info.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Configuration/App.entitlements";
+			};
+		};
+		"A93B1A05D2EAF447CA8841B9" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("ECF3200158E6389E4469D860", "E91FC2C59ACC656D7DABD3C5");
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Release";
+		};
+		"D8B9713593381EA03D95EB7C" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "A93B1A05D2EAF447CA8841B9";
+			"buildPhases" = ("A6207C414FC0B3B11E28B8B7", "0BF78EB9ED8FF38BEDE6C15C", "5AA8ABE5276DAE30B363999A", "E5295EBF6B798CD102A1285D", "D8853D683342A2B704597874");
+			"buildRules" = ();
+			"dependencies" = ("225731C6911B55BEF55018CC", "B24ADAAF621E30B66D3BA6D8");
+			"name" = "AntiClaude";
+			"productName" = "AntiClaude";
+			"productReference" = "496703B393A9261CFAFFBC7F";
+			"productType" = "com.apple.product-type.application";
+		};
+		"52C4A254F0780FF039ABBD4E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "22205471A27EC101F07A08B9";
+		};
+		"3BBB2527E2984A8690E0467A" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "80B5493B5C2DE8EEDF045184";
+		};
+		"EAFB7EECE9AED9A46AFD4474" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6C69577244D42E5C28496B99";
+		};
+		"C101F216E729E79E204E9F14" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "2F460DD45626EF13634988C0";
+		};
+		"07D87339580BE680C59E45B0" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "80DBF2BC396FF427784E8C42";
+		};
+		"6FEF062DF36FE332F554D51A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardExtension/DataProvider.swift";
+			"sourceTree" = "<group>";
+		};
+		"3B8CCE3BEB08D34EEF597296" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6FEF062DF36FE332F554D51A";
+		};
+		"07585D201FB3878AFC59B9B3" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardExtension/ExtensionMain.swift";
+			"sourceTree" = "<group>";
+		};
+		"7B5190973CF6594F6579B52E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "07585D201FB3878AFC59B9B3";
+		};
+		"45E4F21A5BA8E81264DE6428" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardExtension/PacketProvider.swift";
+			"sourceTree" = "<group>";
+		};
+		"9BBC1B2C5F1D2E30F2AB22C3" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "45E4F21A5BA8E81264DE6428";
+		};
+		"62BE318E65BC2A23384FE99C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardExtension/Runtime.swift";
+			"sourceTree" = "<group>";
+		};
+		"F54C8BF635AD156D122E5D1A" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "62BE318E65BC2A23384FE99C";
+		};
+		"1F18DC26D8C24B06A3965844" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ("52C4A254F0780FF039ABBD4E", "3BBB2527E2984A8690E0467A", "EAFB7EECE9AED9A46AFD4474", "C101F216E729E79E204E9F14", "07D87339580BE680C59E45B0", "3B8CCE3BEB08D34EEF597296", "7B5190973CF6594F6579B52E", "9BBC1B2C5F1D2E30F2AB22C3", "F54C8BF635AD156D122E5D1A");
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"4944BDD27E25609FA199FFE0" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"8118B8DDD104718A908B90FA" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"baseConfigurationReference" = "5CE80E5C0EEC46D453778C6F";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"SDKROOT" = "macosx";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"SWIFT_COMPILATION_MODE" = "singlefile";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/../Frameworks");
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"SKIP_INSTALL" = "YES";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.anticlaude.AntiClaude.Filter";
+				"INFOPLIST_FILE" = "Configuration/Filter-Info.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Configuration/Filter.entitlements";
+			};
+		};
+		"41D8A8CA9D65934142C086B4" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"baseConfigurationReference" = "5CE80E5C0EEC46D453778C6F";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"SDKROOT" = "macosx";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+				"SWIFT_COMPILATION_MODE" = "wholemodule";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/../Frameworks");
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"SKIP_INSTALL" = "YES";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.anticlaude.AntiClaude.Filter";
+				"INFOPLIST_FILE" = "Configuration/Filter-Info.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Configuration/Filter.entitlements";
+			};
+		};
+		"7EA8B7AC6807B1913F8A3710" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("8118B8DDD104718A908B90FA", "41D8A8CA9D65934142C086B4");
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Release";
+		};
+		"47CFBC72CD0A1A3BE06C8D53" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "7EA8B7AC6807B1913F8A3710";
+			"buildPhases" = ("1F18DC26D8C24B06A3965844", "4944BDD27E25609FA199FFE0");
+			"buildRules" = ();
+			"dependencies" = ();
+			"name" = "AntiClaudeFilter";
+			"productName" = "AntiClaudeFilter";
+			"productReference" = "85301ADFAEFF299105491DC4";
+			"productType" = "com.apple.product-type.system-extension";
+		};
+		"F5476332F5757B505D08DAD5" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "22205471A27EC101F07A08B9";
+		};
+		"CADB100ADD45D66A37658DAE" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "80B5493B5C2DE8EEDF045184";
+		};
+		"D00707C64129A5D8790D45FA" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6C69577244D42E5C28496B99";
+		};
+		"3BD388E71E6D6CD4EA48B870" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "2F460DD45626EF13634988C0";
+		};
+		"8F8EF0417261D82F1C9A1EE1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "80DBF2BC396FF427784E8C42";
+		};
+		"25BC499E0177BCC65B363919" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardBridge/BridgeMain.swift";
+			"sourceTree" = "<group>";
+		};
+		"C952FA9671676B9C589A581D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "25BC499E0177BCC65B363919";
+		};
+		"EE54E4238012A73A6C19B18F" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ("F5476332F5757B505D08DAD5", "CADB100ADD45D66A37658DAE", "D00707C64129A5D8790D45FA", "3BD388E71E6D6CD4EA48B870", "8F8EF0417261D82F1C9A1EE1", "C952FA9671676B9C589A581D");
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"634DEAC33BAD2FA7126EC7C0" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"E602D7F67BCA2FEC65897367" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"baseConfigurationReference" = "5CE80E5C0EEC46D453778C6F";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"SDKROOT" = "macosx";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"SWIFT_COMPILATION_MODE" = "singlefile";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/../Frameworks");
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"SKIP_INSTALL" = "YES";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.anticlaude.AntiClaude.Bridge";
+				"CREATE_INFOPLIST_SECTION_IN_BINARY" = "NO";
+			};
+		};
+		"26D23C277F91BC75FA0BF902" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"baseConfigurationReference" = "5CE80E5C0EEC46D453778C6F";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"SDKROOT" = "macosx";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+				"SWIFT_COMPILATION_MODE" = "wholemodule";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/../Frameworks");
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"SKIP_INSTALL" = "YES";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.anticlaude.AntiClaude.Bridge";
+				"CREATE_INFOPLIST_SECTION_IN_BINARY" = "NO";
+			};
+		};
+		"6F72633C21F87795B5894659" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("E602D7F67BCA2FEC65897367", "26D23C277F91BC75FA0BF902");
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Release";
+		};
+		"3BAD73644A0B7C13B0C42573" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "6F72633C21F87795B5894659";
+			"buildPhases" = ("EE54E4238012A73A6C19B18F", "634DEAC33BAD2FA7126EC7C0");
+			"buildRules" = ();
+			"dependencies" = ();
+			"name" = "GuardBridge";
+			"productName" = "GuardBridge";
+			"productReference" = "948A12CD0C23A15D44071217";
+			"productType" = "com.apple.product-type.tool";
+		};
+		"14A498FEEF74EEE556D3031B" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"path" = "Configuration/App-Info.plist";
+			"sourceTree" = "<group>";
+		};
+		"067B3B125B192856461259A1" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"path" = "Configuration/Filter-Info.plist";
+			"sourceTree" = "<group>";
+		};
+		"EDA2FCE9C65883A2518904E0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"path" = "Configuration/App.entitlements";
+			"sourceTree" = "<group>";
+		};
+		"9792B083638D5E723B71AE78" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"path" = "Configuration/Filter.entitlements";
+			"sourceTree" = "<group>";
+		};
+		"0A3E27B8CA818264D75C8D81" = {
+			"isa" = "PBXGroup";
+			"children" = ("496703B393A9261CFAFFBC7F", "85301ADFAEFF299105491DC4", "948A12CD0C23A15D44071217");
+			"name" = "Products";
+			"sourceTree" = "<group>";
+		};
+		"AD936FCBED631FA67E05C3EA" = {
+			"isa" = "PBXGroup";
+			"children" = ("5CE80E5C0EEC46D453778C6F", "22205471A27EC101F07A08B9", "80B5493B5C2DE8EEDF045184", "6C69577244D42E5C28496B99", "2F460DD45626EF13634988C0", "80DBF2BC396FF427784E8C42", "3A8535EDD8741B947D1B76CD", "2E79850A99647BEF8875EA36", "1D9D1BDBD0633B8BFC206A62", "633E11F2F929593075136E86", "6FEF062DF36FE332F554D51A", "07585D201FB3878AFC59B9B3", "45E4F21A5BA8E81264DE6428", "62BE318E65BC2A23384FE99C", "25BC499E0177BCC65B363919", "14A498FEEF74EEE556D3031B", "067B3B125B192856461259A1", "EDA2FCE9C65883A2518904E0", "9792B083638D5E723B71AE78", "0A3E27B8CA818264D75C8D81");
+			"sourceTree" = "<group>";
+		};
+		"5DF0EAF287A59303D4EFEAF3" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"baseConfigurationReference" = "5CE80E5C0EEC46D453778C6F";
+			"buildSettings" = {
+				"CLANG_ENABLE_MODULES" = "YES";
+				"SWIFT_VERSION" = "5.0";
+			};
+		};
+		"C62D9534737287C44FD6EF43" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"baseConfigurationReference" = "5CE80E5C0EEC46D453778C6F";
+			"buildSettings" = {
+				"CLANG_ENABLE_MODULES" = "YES";
+				"SWIFT_VERSION" = "5.0";
+			};
+		};
+		"7ED5184A5487DF185E3420D0" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("5DF0EAF287A59303D4EFEAF3", "C62D9534737287C44FD6EF43");
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Release";
+		};
+		"244210E48437B6556980A702" = {
+			"isa" = "PBXProject";
+			"attributes" = {
+				"LastUpgradeCheck" = "1600";
+				"BuildIndependentTargetsInParallel" = "YES";
+			};
+			"buildConfigurationList" = "7ED5184A5487DF185E3420D0";
+			"compatibilityVersion" = "Xcode 14.0";
+			"developmentRegion" = "en";
+			"hasScannedForEncodings" = 0;
+			"knownRegions" = ("en", "Base");
+			"mainGroup" = "AD936FCBED631FA67E05C3EA";
+			"productRefGroup" = "0A3E27B8CA818264D75C8D81";
+			"projectDirPath" = "";
+			"projectRoot" = "";
+			"targets" = ("D8B9713593381EA03D95EB7C", "47CFBC72CD0A1A3BE06C8D53", "3BAD73644A0B7C13B0C42573");
+		};
+	};
+	"rootObject" = "244210E48437B6556980A702";
+}

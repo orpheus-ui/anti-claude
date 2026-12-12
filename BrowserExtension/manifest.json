@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Anti-Claude Companion",
+  "version": "0.2.0",
+  "description": "Shows a clear warning when Anti-Claude blocks Claude. Requires the macOS app and native messaging host.",
+  "permissions": ["nativeMessaging", "declarativeNetRequest", "webNavigation", "storage", "alarms"],
+  "host_permissions": ["*://*.claude.ai/*", "*://*.claude.com/*", "*://*.anthropic.com/*", "*://*.claudeusercontent.com/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Anti-Claude" },
+  "declarative_net_request": { "rule_resources": [{ "id": "warning", "enabled": true, "path": "rules.json" }] },
+  "web_accessible_resources": [{ "resources": ["blocked.html", "blocked.css", "blocked.js"], "matches": ["*://*.claude.ai/*", "*://*.claude.com/*", "*://*.anthropic.com/*", "*://*.claudeusercontent.com/*"] }]
+}

@@ -1,0 +1,117 @@
+# Development guide
+
+A small, open-source macOS menu bar app that automatically detects connected VPNs and requires Claude Desktop and browser connections to use one. Includes a browser companion that displays a local warning page when Claude is blocked.
+
+**The downloadable preview does not enforce network rules. The enforcement extension requires Apple signing, provisioning, user approval, and system integration testing before distribution.**
+
+## Current behavior
+
+- **Any connected macOS VPN is accepted automatically.** There is no adapter picker or manual reconnect configuration. The app displays the service's name, such as **Example VPN · Connected**.
+- Detection uses public SystemConfiguration APIs: a configured VPN service must report connected, publish its current interface, and have a usable address on that interface. Background adapters with only link-local addresses do not qualify. Browser/system proxies and installed-but-disconnected VPN apps do not qualify.
+- The filter refreshes connection status every half second and accepts each connected service's current interface/index. Reconnection and multiple connected VPNs are handled without changing saved configuration. Detection older than two seconds is discarded by the filter.
+- No connected VPN, unavailable detection, or incomplete filter readiness: guarded connections are dropped. A VPN with no readable macOS service/interface association remains unverified and blocked. Legacy VPN tools that do not register a service need additional provider support; this is not a claim to detect every VPN implementation.
+- Provider names come from macOS service metadata. No guesses from installed app names, public-IP lookups, traffic probes, or undocumented VPN status values are used. This identifies the local service; it is not cryptographic verification of the remote VPN provider.
+- Claude Desktop and its helpers are recognized by signing identifier. Known Claude/Anthropic domains are guarded when the OS supplies hostname metadata.
+- **All connections from recognized browsers require a VPN**, including other websites. Missing hostnames, encrypted DNS, QUIC, and HTTP/2 connection reuse make a Claude-only promise unreliable at the socket layer. This conservative behavior is shown in the app before installing.
+- Unattributed flows are also guarded. This can affect unsigned tools or system services whose identity cannot be read.
+- Localhost connections from guarded apps are dropped, including local proxy connections. A browser or system proxy does not qualify as a VPN.
+- The packet provider checks the actual ingress/egress interface for learned guarded addresses in both directions. Closing the menu bar app leaves the system extension running.
+- The browser companion redirects Claude main-frame navigation to its bundled warning page. It reads live filter readiness through a read-only native messaging helper. No TLS interception or root certificate is involved.
+
+Recognized browsers: Safari/WebKit, Chrome/Chromium, Brave, Edge, Firefox/Nightly, Arc, Dia, Zen, Vivaldi, and Opera, including matching helper identifiers. Other browsers can be added in `Sources/GuardCore/Policy.swift`.
+
+## Build and check
+
+Requirements: macOS 14+, Swift 6 / Xcode 16+ for Swift Testing, Python 3, and Node.js for browser tests. No third-party Swift or JavaScript packages are required.
+
+```sh
+zsh Scripts/check.sh
+```
+
+The script keeps compiler caches inside `.build`. It checks Swift policy, browser navigation behavior, native-message framing, and project metadata. To preview the menu bar interface without installing a filter:
+
+```sh
+zsh Scripts/build-preview.sh
+open build/AntiClaude-Preview.app
+```
+
+The preview shows live VPN detection but cannot activate protection or change login startup. Its **PREVIEW** badge and **no traffic blocking** message remain visible even when a VPN is connected. Installed builds require a live filter response before showing protected/blocked status. A missing response stops showing “Checking” after three seconds and becomes “Protection needs attention.” You can open `BrowserExtension/blocked.html` directly to inspect the warning page's layout; live browser status requires loading it as an extension.
+
+## Install a signed development build
+
+1. Install full Xcode and select it with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
+2. Copy `Configuration/Local.xcconfig.example` to `Configuration/Local.xcconfig`, then set your Apple Developer team ID. The local configuration is git-ignored.
+3. Open `AntiClaude.xcodeproj`. Use the **AntiClaude** scheme. Enable the appropriate Network Extension capability and provision the app and system extension with the content-filter system-extension entitlement. A paid Apple Developer membership/signing setup is generally needed for a distributable Developer ID build.
+4. Build the app. The project embeds `AntiClaudeFilter.systemextension` and `GuardBridge`. Install `AntiClaude.app` in `/Applications` before activation.
+5. Connect a registered macOS VPN. Anti-Claude detects it automatically and shows the service name. No interface selection is needed.
+6. Click **Enable protection** and approve macOS's system-extension and network-filter prompts.
+7. Reopen Claude and all browsers so their connections are created under the filter. Wait for live readiness, then complete the validation below.
+
+Automatic VPN changes do not disable or restart the filter. Previously saved manual interface selections migrate to automatic detection when the updated provider starts. The updated app, extension, and native helper must be deployed together; health responses from the old provider are rejected rather than displayed as working automatic protection.
+
+The Xcode project is checked in. Regenerate it after adding Swift files:
+
+```sh
+python3 Scripts/generate-project.py
+```
+
+## Browser warning page
+
+Chromium browsers:
+
+1. Load `BrowserExtension` as an unpacked extension from the browser's Extensions page in developer mode.
+2. Copy its extension ID and register the native host for your browser:
+
+```sh
+python3 Scripts/install-browser-host.py --browser chrome --extension-id YOUR_EXTENSION_ID
+```
+
+Supported registration targets: `chrome`, `brave`, `edge`, `chromium`, `firefox`. `--app` selects an app path other than `/Applications/AntiClaude.app`. Registration writes one user-level native messaging manifest and requires no `sudo`.
+
+Firefox:
+
+```sh
+python3 Scripts/package-firefox.py
+python3 Scripts/install-browser-host.py --browser firefox
+```
+
+Load `build/BrowserExtension-Firefox/manifest.json` as a temporary add-on from `about:debugging`. Permanent Firefox distribution requires Mozilla signing. Browser integration has automated mock tests but still needs actual Chromium/Firefox validation. Safari's warning-page companion needs a separate Safari Web Extension wrapper and is not included yet. The native filter still guards Safari connections.
+
+The warning page offers **Check again** and, when the filter reports readiness, **Continue to Claude**. It validates the stored destination before navigating. Without a working native host, it shows setup guidance and stays blocked. Previously allowed Claude tabs are replaced on navigation errors or the periodic status check (up to about 30 seconds); native filtering handles enforcement independently.
+
+## Architecture
+
+| Component | Role |
+| --- | --- |
+| `Sources/AntiClaude` | SwiftUI menu bar app, named VPN status, activation, live XPC health, login startup |
+| `Sources/GuardCore` | Automatic VPN detection/monitor, app scope, status presentation, IPv4/IPv6 parsing, packet policy |
+| `Sources/GuardExtension` | Socket and packet providers in one system extension; read-only health endpoint |
+| `Sources/GuardBridge` | Bounded native-messaging request parser and XPC health client |
+| `BrowserExtension` | Manifest V3 companion and bundled warning page |
+
+The two providers must share a process and agree on configuration revisions. Until both are ready, guarded flows are dropped. No network payloads, URLs, or conversation contents are logged. The companion temporarily stores a blocked destination in browser session storage to support retry; it is removed when the tab closes and is never sent to the native helper.
+
+Packet rules retain learned addresses for the provider's lifetime. This prevents forgetting an address while a connection is still active, but shared CDN addresses can block unrelated applications too. At the bounded address limit, off-tunnel packet handling becomes more restrictive rather than evicting rules.
+
+## Validation required before release
+
+Unit tests cannot establish the behavior of Apple's filtering stack. Validate a signed build with packet capture on physical interfaces and the detected VPN interfaces:
+
+- VPN disconnected: new Claude Desktop/browser connections fail, and the companion shows the warning page.
+- VPN connected: the correct provider name appears automatically; desktop chat, file uploads, web chat, and retries work through its interface; unrelated apps still work.
+- VPN split tunneling excludes Claude/browser: access stays blocked even though ExpressVPN reports connected.
+- Drop VPN during an active stream/upload: no guarded traffic falls back to Wi-Fi/Ethernet. Check TCP, UDP/QUIC, IPv4, and IPv6 independently.
+- Sleep/wake, Wi-Fi↔Ethernet, reconnect with changed addresses, reused interface names, and app/extension crashes stay safe.
+- Confirm both providers share a process and the packet callback observes tunneled packets on the expected interface. Verify ordering of new-flow callbacks and the first outgoing packet, including TCP SYN packets.
+- Test OS boot/login ordering and failed/removed/disabled extensions. This MVP makes no verified boot-time or extension-crash fail-closed guarantee.
+- Load the real browser extensions, exercise native messaging permissions, destination restore, VPN transitions, service workers, and installed web apps.
+
+This protects recognized apps and identifiable destinations. It is not an adversarial containment system: arbitrary third-party CLI clients, custom browsers, remote proxies, and destinations without attributable metadata can evade scoped identification. Claude Code child processes and arbitrary API clients need additional coverage before claiming support for “every Claude connection.”
+
+## Disable and remove
+
+Use **Disable protection…** in the app to disable the native filter. Remove the browser companion separately if you also want to remove its warning page. Native-host manifests live under `~/Library/Application Support/<browser>/NativeMessagingHosts/io.github.anticlaude.json`; remove the manifest you registered. macOS manages removal/approval of the system extension; keep the app installed while disabling it. Do not delete arbitrary system-extension files manually.
+
+## License
+
+MIT. See `LICENSE`.
