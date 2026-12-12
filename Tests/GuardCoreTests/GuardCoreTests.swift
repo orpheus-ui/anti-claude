@@ -22,12 +22,20 @@ struct GuardCoreTests {
         #expect(policy.scope(of: .init(signingIdentifier: "org.example.client", hostname: "api.anthropic.com")) == .claude)
     }
 
-    @Test func testBrowserCoverageDoesNotTrustHostnamesOrBundlePrefixImpostors() {
-        #expect(policy.scope(of: .init(signingIdentifier: "com.google.Chrome.helper", hostname: "example.com")) == .browser)
-        #expect(policy.scope(of: .init(signingIdentifier: "com.apple.Safari", hostname: nil)) == .browser)
+    @Test func testUnrelatedBrowsersAndUnattributedFlowsStayOutsideClaudeScope() {
+        #expect(policy.scope(of: .init(signingIdentifier: "com.google.Chrome.helper", hostname: "example.com")) == .unrelated)
+        #expect(policy.scope(of: .init(signingIdentifier: "com.apple.Safari", hostname: nil)) == .unrelated)
         #expect(policy.scope(of: .init(signingIdentifier: "com.google.chromeevil", hostname: nil)) == .unrelated)
-        #expect(policy.scope(of: .init(signingIdentifier: nil, hostname: nil)) == .unattributed)
-        #expect(policy.scope(of: .init(signingIdentifier: "", hostname: nil)) == .unattributed)
+        #expect(policy.scope(of: .init(signingIdentifier: nil, hostname: nil)) == .unrelated)
+        #expect(policy.scope(of: .init(signingIdentifier: "", hostname: nil)) == .unrelated)
+        #expect(policy.scope(of: .init(signingIdentifier: "com.apple.Safari", hostname: "claude.ai")) == .claude)
+    }
+
+    @Test func testCoreIPv4AndIPv6DestinationsAreGuardedWithoutProcessOrHostname() {
+        for address in ["160.79.104.1", "153.61.227.255", "2607:6bc0::1"] {
+            #expect(policy.scope(of: .init(signingIdentifier: nil, hostname: nil,
+                                          remoteAddress: GuardIPAddress(text: address))) == .claude)
+        }
     }
 
     @Test func testOnlyVerifiedVPNTunnelsCanPassGuardedPackets() throws {
@@ -67,8 +75,26 @@ struct GuardCoreTests {
         packets.guardAddress(b)
         #expect(packets.saturated)
         #expect(packets.count == 1)
-        #expect(packets.shouldDrop(source: b, destination: b, interfaceName: "en0", interfaceIndex: 4,
-                                        trustedTunnels: []))
+        // The data provider rejects new guarded flows when registration saturates.
+        // Retain existing packet rules without blocking every unrelated destination.
+        #expect(packets.shouldDrop(source: a, destination: b, interfaceName: "en0", interfaceIndex: 4,
+                                  trustedTunnels: []))
+        #expect(!packets.shouldDrop(source: b, destination: b, interfaceName: "en0", interfaceIndex: 4,
+                                   trustedTunnels: []))
+    }
+
+    @Test func testBundledCoreRangesBlockBeforeAnyFlowHasBeenLearned() throws {
+        let local = try #require(GuardIPAddress(text: "192.0.2.2"))
+        for literal in ["160.79.105.255", "153.61.224.0", "2607:6bc0::1"] {
+            let remote = try #require(GuardIPAddress(text: literal))
+            let packets = PacketPolicy()
+            #expect(packets.shouldDrop(source: local, destination: remote, interfaceName: "en0",
+                                       interfaceIndex: 4, trustedTunnels: [tunnel]))
+            #expect(packets.shouldDrop(source: remote, destination: local, interfaceName: "en0",
+                                       interfaceIndex: 4, trustedTunnels: []))
+            #expect(!packets.shouldDrop(source: local, destination: remote, interfaceName: tunnel.name,
+                                        interfaceIndex: tunnel.index, trustedTunnels: [tunnel]))
+        }
     }
 
 

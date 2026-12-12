@@ -14,6 +14,8 @@ if [[ -d "$testing_plugins" ]]; then
     testing_flags=(-Xswiftc -plugin-path -Xswiftc "$testing_plugins")
 fi
 swift test --disable-sandbox --cache-path .build/cache "${testing_flags[@]}"
+xcrun clang -Wall -Wextra -Werror -I Sources/CBoundHTTPS/include Scripts/check-bound-https.c -lcurl -o .build/check-bound-https
+.build/check-bound-https
 bin_path=$(swift build --disable-sandbox --cache-path .build/cache --show-bin-path)
 python3 Scripts/test-native-bridge.py "$bin_path"
 node --test Tests/BrowserExtensionTests/*.test.cjs

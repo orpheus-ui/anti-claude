@@ -1,0 +1,5 @@
+module CBoundHTTPS [system] {
+    header "include/BoundHTTPS.h"
+    link "curl"
+    export *
+}

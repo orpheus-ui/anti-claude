@@ -65,8 +65,10 @@ final class GuardRuntime: @unchecked Sendable {
 
     func shouldDrop(_ packet: UnsafeRawBufferPointer, interfaceName: String, interfaceIndex: UInt32) -> Bool {
         lock.withLock {
-            // A malformed IP frame is never an escape hatch.
-            guard let endpoints = GuardIPAddress.endpoints(in: packet) else { return true }
+            // Without attributable IP endpoints this scoped provider cannot decide
+            // that a packet belongs to Claude. Do not turn parse failure into a
+            // device-wide block; malformed-frame coverage needs OS integration tests.
+            guard let endpoints = GuardIPAddress.endpoints(in: packet) else { return false }
             return packetPolicy.shouldDrop(source: endpoints.source, destination: endpoints.destination,
                                            interfaceName: interfaceName, interfaceIndex: interfaceIndex,
                                            trustedTunnels: dataReady && packetReady && providersAgree ? currentTunnels : [])

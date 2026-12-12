@@ -8,6 +8,8 @@ import GuardCore
 #endif
 
 @MainActor final class AppModel: NSObject, ObservableObject, OSSystemExtensionRequestDelegate {
+    let coreRanges = CoreRangeMonitor()
+    private var coreRangeObserver: AnyCancellable?
     @Published private(set) var detectedVPN = VPNDetectionSnapshot()
     @Published private(set) var isBusy = false
     @Published private(set) var isEnabled = false
@@ -16,6 +18,21 @@ import GuardCore
     @Published var message: String?
     @Published var startsAtLogin = SMAppService.mainApp.status == .enabled
     @Published var showDisableConfirmation = false
+    @Published private(set) var availableUpdate: ReleaseNotice?
+    @Published private(set) var checkingUpdates = false
+    @Published private(set) var updateMessage = "Updates from GitHub"
+    @Published private(set) var automaticUpdates = UserDefaults.standard.object(forKey: "automaticUpdateChecks") as? Bool ?? true
+    @Published private(set) var desktopTimeZone = (UserDefaults.standard.string(forKey: "claudeDesktopTimeZone")
+        .flatMap(DesktopTimeZone.init(identifier:))) ?? .system
+    @Published private(set) var isLaunchingClaude = false
+    @Published private(set) var matchesVPNTimeZone = UserDefaults.standard.bool(forKey: "matchVPNTimeZone")
+        && UserDefaults.standard.bool(forKey: "vpnTimeZoneLookupConsent")
+    @Published private(set) var matchingVPNTimeZone = false
+    @Published private(set) var matchedVPNTimeZone: DesktopTimeZone?
+    @Published private(set) var timeZoneMessage: String?
+    @Published var showVPNTimeZoneConsent = false
+    private var vpnTimeZoneTask: Task<Void, Never>?
+    private var vpnTimeZoneGeneration = UUID()
 
     let isPreview: Bool
     private var applied = GuardConfiguration()
@@ -27,6 +44,9 @@ import GuardCore
     private var connectionGeneration = UUID()
     private var pendingHealthRequest: UUID?
     private var requestStarted = Date.distantPast
+    private var updateTimer: Timer?
+    let releaseVersion = ReleaseVersion(Bundle.main.object(forInfoDictionaryKey: "GuardReleaseVersion") as? String
+        ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0-preview.1")!
 
     var protectionState: ProtectionState {
         .resolve(isPreview: isPreview, isEnabled: isEnabled, isSettingUp: isBusy,
@@ -36,6 +56,23 @@ import GuardCore
     }
 
     var canAccess: Bool { protectionState == .ready }
+    var hasConnectedVPN: Bool { detectedVPN.isAvailable && !detectedVPN.trustedTunnels.isEmpty }
+    var claudeIsRunning: Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: DesktopLauncher.claudeBundleIdentifier).isEmpty
+    }
+    var desktopTimeZoneSelectionLabel: String { matchesVPNTimeZone ? "Match with VPN" : desktopTimeZone.label }
+    var desktopTimeZoneCaption: String {
+        if isLaunchingClaude { return matchesVPNTimeZone ? "Matching the VPN timezone before launch…" : "Opening Claude Desktop…" }
+        if matchingVPNTimeZone { return "Finding the VPN exit timezone…" }
+        if let timeZoneMessage { return timeZoneMessage }
+        if claudeIsRunning { return "Quit Claude, then open it here to apply." }
+        if matchesVPNTimeZone {
+            return matchedVPNTimeZone.map { "VPN estimate: \($0.label). Applies on next launch." }
+                ?? "Matches the VPN exit when opened here."
+        }
+        if !canAccess { return "Launch requires active traffic protection." }
+        return "Applies when opened here. Mac timezone stays unchanged."
+    }
     var headline: String {
         switch protectionState {
         case .preview: return "Preview · no blocking"
@@ -82,8 +119,22 @@ import GuardCore
         let service = Bundle.main.object(forInfoDictionaryKey: "GuardMachServiceName") as? String
         isPreview = !FileManager.default.fileExists(atPath: extensionURL.path) || service == nil || service?.contains("$(") == true
         super.init()
+        coreRangeObserver = coreRanges.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
         vpnMonitor = VPNMonitor { [weak self] snapshot in
-            Task { @MainActor in self?.detectedVPN = snapshot }
+            Task { @MainActor in
+                guard let self else { return }
+                let previous = self.detectedVPN.trustedTunnels
+                self.detectedVPN = snapshot
+                if previous != snapshot.trustedTunnels {
+                    self.coreRanges.vpnChanged(snapshot)
+                    self.invalidateVPNTimeZone()
+                    if self.matchesVPNTimeZone && !self.isLaunchingClaude && snapshot.trustedTunnels.count == 1 {
+                        self.refreshVPNTimeZone()
+                    }
+                }
+            }
         }
         // A preview never reads another app's filter configuration or changes login startup.
         if !isPreview { Task { await reload() } }
@@ -100,6 +151,135 @@ import GuardCore
                 await self.reload()
             }
         }
+        configureAutomaticUpdates()
+    }
+
+    func setAutomaticUpdates(_ enabled: Bool) {
+        automaticUpdates = enabled
+        UserDefaults.standard.set(enabled, forKey: "automaticUpdateChecks")
+        configureAutomaticUpdates()
+    }
+
+    func setDesktopTimeZone(_ timeZone: DesktopTimeZone) {
+        guard !isLaunchingClaude else { return }
+        matchesVPNTimeZone = false
+        UserDefaults.standard.set(false, forKey: "matchVPNTimeZone")
+        invalidateVPNTimeZone()
+        desktopTimeZone = timeZone
+        UserDefaults.standard.set(timeZone.identifier, forKey: "claudeDesktopTimeZone")
+    }
+
+    func requestVPNTimeZoneMatching() {
+        guard !isLaunchingClaude else { return }
+        if UserDefaults.standard.bool(forKey: "vpnTimeZoneLookupConsent") { enableVPNTimeZoneMatching() }
+        else { showVPNTimeZoneConsent = true }
+    }
+
+    func enableVPNTimeZoneMatching() {
+        guard !isLaunchingClaude else { return }
+        UserDefaults.standard.set(true, forKey: "vpnTimeZoneLookupConsent")
+        UserDefaults.standard.set(true, forKey: "matchVPNTimeZone")
+        matchesVPNTimeZone = true
+        refreshVPNTimeZone()
+    }
+
+    private func invalidateVPNTimeZone() {
+        vpnTimeZoneTask?.cancel()
+        vpnTimeZoneTask = nil
+        vpnTimeZoneGeneration = UUID()
+        matchedVPNTimeZone = nil
+        timeZoneMessage = nil
+        matchingVPNTimeZone = false
+    }
+
+    private func lookupTunnel() throws -> TunnelInterface {
+        let tunnels = VPNDetector.capture().trustedTunnels
+        guard !tunnels.isEmpty else { throw VPNTimeZoneClient.LookupError.noVerifiedTunnel }
+        guard tunnels.count == 1 else { throw VPNTimeZoneClient.LookupError.ambiguousTunnel }
+        return tunnels[0]
+    }
+
+    func refreshVPNTimeZone() {
+        guard matchesVPNTimeZone, !matchingVPNTimeZone, !isLaunchingClaude else { return }
+        invalidateVPNTimeZone()
+        let generation = vpnTimeZoneGeneration
+        matchingVPNTimeZone = true
+        timeZoneMessage = nil
+        vpnTimeZoneTask = Task {
+            defer { if generation == vpnTimeZoneGeneration { matchingVPNTimeZone = false } }
+            do {
+                let tunnel = try lookupTunnel()
+                let result = try await VPNTimeZoneClient.lookup(tunnel: tunnel)
+                guard generation == vpnTimeZoneGeneration, matchesVPNTimeZone else { return }
+                matchedVPNTimeZone = result.timeZone
+            } catch {
+                guard generation == vpnTimeZoneGeneration else { return }
+                timeZoneMessage = (error as? LocalizedError)?.errorDescription ?? "VPN timezone lookup unavailable. Choose a manual timezone."
+            }
+        }
+    }
+
+    func openClaudeDesktop() {
+        guard !isLaunchingClaude, !matchingVPNTimeZone else { return }
+        guard canAccess else {
+            timeZoneMessage = "Active traffic protection is required before opening Claude here."
+            return
+        }
+        guard hasConnectedVPN else {
+            timeZoneMessage = "Connect a VPN before opening Claude here."
+            return
+        }
+        isLaunchingClaude = true
+        timeZoneMessage = nil
+        Task {
+            defer { isLaunchingClaude = false }
+            do {
+                var requestedTimeZone = desktopTimeZone
+                if matchesVPNTimeZone {
+                    let tunnel = try lookupTunnel()
+                    let result = try await VPNTimeZoneClient.lookup(tunnel: tunnel)
+                    guard VPNDetector.capture().trustedTunnels == [tunnel] else { throw VPNTimeZoneClient.LookupError.tunnelChanged }
+                    requestedTimeZone = result.timeZone
+                    matchedVPNTimeZone = result.timeZone
+                }
+                guard !VPNDetector.capture().trustedTunnels.isEmpty else { throw VPNTimeZoneClient.LookupError.noVerifiedTunnel }
+                try await DesktopLauncher.launch(timeZone: requestedTimeZone)
+            }
+            catch {
+                timeZoneMessage = (error as? LocalizedError)?.errorDescription ?? "Could not open Claude with the requested timezone."
+            }
+        }
+    }
+
+    private func configureAutomaticUpdates() {
+        updateTimer?.invalidate()
+        updateTimer = nil
+        guard automaticUpdates else { return }
+        checkForUpdates()
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 6 * 60 * 60, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.checkForUpdates() }
+        }
+    }
+
+    func checkForUpdates() {
+        guard !checkingUpdates else { return }
+        checkingUpdates = true
+        updateMessage = "Checking GitHub…"
+        Task {
+            defer { checkingUpdates = false }
+            do {
+                availableUpdate = try await ReleaseUpdateClient.check(currentVersion: releaseVersion)
+                updateMessage = availableUpdate.map { "Update \($0.version.display) available" } ?? "You’re up to date"
+            } catch {
+                // Keep a previously validated update available after a transient error.
+                updateMessage = availableUpdate.map { "Update \($0.version.display) available" } ?? "Update check unavailable"
+            }
+        }
+    }
+
+    func openAvailableUpdate() {
+        guard let availableUpdate else { return }
+        NSWorkspace.shared.open(availableUpdate.pageURL)
     }
 
     func install() {

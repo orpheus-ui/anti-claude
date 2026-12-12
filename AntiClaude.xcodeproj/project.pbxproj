@@ -32,6 +32,46 @@
 			"path" = "GuardBridge";
 			"sourceTree" = "BUILT_PRODUCTS_DIR";
 		};
+		"E69311B996C98C0DEA3DC014" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardCore/ClaudeIPRanges.swift";
+			"sourceTree" = "<group>";
+		};
+		"7DB5BD7B98284A1B79926C98" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E69311B996C98C0DEA3DC014";
+		};
+		"ACB7F8807B8DB830116E6428" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardCore/CoreFirewallPolicy.swift";
+			"sourceTree" = "<group>";
+		};
+		"624339A6B36557961B63C6FF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "ACB7F8807B8DB830116E6428";
+		};
+		"082E8D619066CE94A801AF10" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardCore/DesktopTimeZone.swift";
+			"sourceTree" = "<group>";
+		};
+		"78F5E2681042636F8DD75643" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "082E8D619066CE94A801AF10";
+		};
+		"E85E242E201A52A8D757BE66" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardCore/IPNetwork.swift";
+			"sourceTree" = "<group>";
+		};
+		"A8916C131E036AC6C370845B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E85E242E201A52A8D757BE66";
+		};
 		"22205471A27EC101F07A08B9" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -62,6 +102,16 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "6C69577244D42E5C28496B99";
 		};
+		"E1900F0E92B2A964F4F8CBDF" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardCore/ReleaseUpdates.swift";
+			"sourceTree" = "<group>";
+		};
+		"139A2222D5AF1ABAF8474BF2" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E1900F0E92B2A964F4F8CBDF";
+		};
 		"2F460DD45626EF13634988C0" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -81,6 +131,16 @@
 		"116B6012AE9B94233F175CA4" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "80DBF2BC396FF427784E8C42";
+		};
+		"7A70FD284DA89BFE65159099" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/GuardCore/VPNTimeZoneMatch.swift";
+			"sourceTree" = "<group>";
+		};
+		"7F1895CDA5BF129C71D417D4" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "7A70FD284DA89BFE65159099";
 		};
 		"3A8535EDD8741B947D1B76CD" = {
 			"isa" = "PBXFileReference";
@@ -102,6 +162,26 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "2E79850A99647BEF8875EA36";
 		};
+		"23625C0A38839A59AE6490BA" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/AntiClaude/CoreRangeMonitor.swift";
+			"sourceTree" = "<group>";
+		};
+		"C91A5698F67D6429299C9158" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "23625C0A38839A59AE6490BA";
+		};
+		"622DA3C269CD47F9BB3C81C4" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/AntiClaude/DesktopLauncher.swift";
+			"sourceTree" = "<group>";
+		};
+		"AB4BFFBF8A9D876327B047AF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "622DA3C269CD47F9BB3C81C4";
+		};
 		"1D9D1BDBD0633B8BFC206A62" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -112,10 +192,40 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "1D9D1BDBD0633B8BFC206A62";
 		};
+		"E31FDCADB1BA59C573A6F1B9" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/AntiClaude/ReleaseUpdateClient.swift";
+			"sourceTree" = "<group>";
+		};
+		"D8C970CAA08D94ACC55D5692" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E31FDCADB1BA59C573A6F1B9";
+		};
+		"3416714A6B187DA12E0F2A91" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/AntiClaude/VPNBoundHTTPS.swift";
+			"sourceTree" = "<group>";
+		};
+		"FC8D974F6CC84A9359D2C676" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "3416714A6B187DA12E0F2A91";
+		};
+		"9E3563671E982ED333725259" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Sources/AntiClaude/VPNTimeZoneClient.swift";
+			"sourceTree" = "<group>";
+		};
+		"F596F258B4FF1D303ACFD553" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "9E3563671E982ED333725259";
+		};
 		"A6207C414FC0B3B11E28B8B7" = {
 			"isa" = "PBXSourcesBuildPhase";
 			"buildActionMask" = 2147483647;
-			"files" = ("244A85AD5ECDD72318F7D3FC", "5B8FC4D7FC44758DFE25BE29", "E0616BF43ECE932164A42A2B", "0DF21395DD8347FC7B55E26F", "116B6012AE9B94233F175CA4", "612F33C92A509864D5351821", "4650DD2C161310ECC933D281", "E81F3A2F27C9841675D0A1E8");
+			"files" = ("7DB5BD7B98284A1B79926C98", "624339A6B36557961B63C6FF", "78F5E2681042636F8DD75643", "A8916C131E036AC6C370845B", "244A85AD5ECDD72318F7D3FC", "5B8FC4D7FC44758DFE25BE29", "E0616BF43ECE932164A42A2B", "139A2222D5AF1ABAF8474BF2", "0DF21395DD8347FC7B55E26F", "116B6012AE9B94233F175CA4", "7F1895CDA5BF129C71D417D4", "612F33C92A509864D5351821", "4650DD2C161310ECC933D281", "C91A5698F67D6429299C9158", "AB4BFFBF8A9D876327B047AF", "E81F3A2F27C9841675D0A1E8", "D8C970CAA08D94ACC55D5692", "FC8D974F6CC84A9359D2C676", "F596F258B4FF1D303ACFD553");
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};
 		"0BF78EB9ED8FF38BEDE6C15C" = {
@@ -209,6 +319,7 @@
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"SKIP_INSTALL" = "NO";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.anticlaude.AntiClaude";
+				"SWIFT_INCLUDE_PATHS" = ("$(inherited)", "$(SRCROOT)/Sources/CBoundHTTPS");
 				"INFOPLIST_FILE" = "Configuration/App-Info.plist";
 				"CODE_SIGN_ENTITLEMENTS" = "Configuration/App.entitlements";
 			};
@@ -226,6 +337,7 @@
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"SKIP_INSTALL" = "NO";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "io.github.anticlaude.AntiClaude";
+				"SWIFT_INCLUDE_PATHS" = ("$(inherited)", "$(SRCROOT)/Sources/CBoundHTTPS");
 				"INFOPLIST_FILE" = "Configuration/App-Info.plist";
 				"CODE_SIGN_ENTITLEMENTS" = "Configuration/App.entitlements";
 			};
@@ -247,6 +359,22 @@
 			"productReference" = "496703B393A9261CFAFFBC7F";
 			"productType" = "com.apple.product-type.application";
 		};
+		"3AE431F1CAED840FB783F44B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E69311B996C98C0DEA3DC014";
+		};
+		"4E85061B35F0A296AFABA8C1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "ACB7F8807B8DB830116E6428";
+		};
+		"3AF9F8263620F23BE1A06140" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "082E8D619066CE94A801AF10";
+		};
+		"7B57042B6EF81A04C74394F9" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E85E242E201A52A8D757BE66";
+		};
 		"52C4A254F0780FF039ABBD4E" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "22205471A27EC101F07A08B9";
@@ -259,6 +387,10 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "6C69577244D42E5C28496B99";
 		};
+		"5B9EA5A34CEEB021CBE7095E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E1900F0E92B2A964F4F8CBDF";
+		};
 		"C101F216E729E79E204E9F14" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "2F460DD45626EF13634988C0";
@@ -266,6 +398,10 @@
 		"07D87339580BE680C59E45B0" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "80DBF2BC396FF427784E8C42";
+		};
+		"119C1547251882B3EE8AC806" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "7A70FD284DA89BFE65159099";
 		};
 		"6FEF062DF36FE332F554D51A" = {
 			"isa" = "PBXFileReference";
@@ -310,7 +446,7 @@
 		"1F18DC26D8C24B06A3965844" = {
 			"isa" = "PBXSourcesBuildPhase";
 			"buildActionMask" = 2147483647;
-			"files" = ("52C4A254F0780FF039ABBD4E", "3BBB2527E2984A8690E0467A", "EAFB7EECE9AED9A46AFD4474", "C101F216E729E79E204E9F14", "07D87339580BE680C59E45B0", "3B8CCE3BEB08D34EEF597296", "7B5190973CF6594F6579B52E", "9BBC1B2C5F1D2E30F2AB22C3", "F54C8BF635AD156D122E5D1A");
+			"files" = ("3AE431F1CAED840FB783F44B", "4E85061B35F0A296AFABA8C1", "3AF9F8263620F23BE1A06140", "7B57042B6EF81A04C74394F9", "52C4A254F0780FF039ABBD4E", "3BBB2527E2984A8690E0467A", "EAFB7EECE9AED9A46AFD4474", "5B9EA5A34CEEB021CBE7095E", "C101F216E729E79E204E9F14", "07D87339580BE680C59E45B0", "119C1547251882B3EE8AC806", "3B8CCE3BEB08D34EEF597296", "7B5190973CF6594F6579B52E", "9BBC1B2C5F1D2E30F2AB22C3", "F54C8BF635AD156D122E5D1A");
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};
 		"4944BDD27E25609FA199FFE0" = {
@@ -370,6 +506,22 @@
 			"productReference" = "85301ADFAEFF299105491DC4";
 			"productType" = "com.apple.product-type.system-extension";
 		};
+		"4E969F2C8C33A2FE34A725C8" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E69311B996C98C0DEA3DC014";
+		};
+		"EFCA4A37179EC616C9E4A2CA" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "ACB7F8807B8DB830116E6428";
+		};
+		"6500D5B13A8810C5708325CD" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "082E8D619066CE94A801AF10";
+		};
+		"1F7C16D6B332773928D0FA1A" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E85E242E201A52A8D757BE66";
+		};
 		"F5476332F5757B505D08DAD5" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "22205471A27EC101F07A08B9";
@@ -382,6 +534,10 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "6C69577244D42E5C28496B99";
 		};
+		"26C4D310FAAA1025B6A23420" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E1900F0E92B2A964F4F8CBDF";
+		};
 		"3BD388E71E6D6CD4EA48B870" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "2F460DD45626EF13634988C0";
@@ -389,6 +545,10 @@
 		"8F8EF0417261D82F1C9A1EE1" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "80DBF2BC396FF427784E8C42";
+		};
+		"ED78C05B5E2F3AB18A02A53C" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "7A70FD284DA89BFE65159099";
 		};
 		"25BC499E0177BCC65B363919" = {
 			"isa" = "PBXFileReference";
@@ -403,7 +563,7 @@
 		"EE54E4238012A73A6C19B18F" = {
 			"isa" = "PBXSourcesBuildPhase";
 			"buildActionMask" = 2147483647;
-			"files" = ("F5476332F5757B505D08DAD5", "CADB100ADD45D66A37658DAE", "D00707C64129A5D8790D45FA", "3BD388E71E6D6CD4EA48B870", "8F8EF0417261D82F1C9A1EE1", "C952FA9671676B9C589A581D");
+			"files" = ("4E969F2C8C33A2FE34A725C8", "EFCA4A37179EC616C9E4A2CA", "6500D5B13A8810C5708325CD", "1F7C16D6B332773928D0FA1A", "F5476332F5757B505D08DAD5", "CADB100ADD45D66A37658DAE", "D00707C64129A5D8790D45FA", "26C4D310FAAA1025B6A23420", "3BD388E71E6D6CD4EA48B870", "8F8EF0417261D82F1C9A1EE1", "ED78C05B5E2F3AB18A02A53C", "C952FA9671676B9C589A581D");
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};
 		"634DEAC33BAD2FA7126EC7C0" = {
@@ -493,7 +653,7 @@
 		};
 		"AD936FCBED631FA67E05C3EA" = {
 			"isa" = "PBXGroup";
-			"children" = ("5CE80E5C0EEC46D453778C6F", "22205471A27EC101F07A08B9", "80B5493B5C2DE8EEDF045184", "6C69577244D42E5C28496B99", "2F460DD45626EF13634988C0", "80DBF2BC396FF427784E8C42", "3A8535EDD8741B947D1B76CD", "2E79850A99647BEF8875EA36", "1D9D1BDBD0633B8BFC206A62", "633E11F2F929593075136E86", "6FEF062DF36FE332F554D51A", "07585D201FB3878AFC59B9B3", "45E4F21A5BA8E81264DE6428", "62BE318E65BC2A23384FE99C", "25BC499E0177BCC65B363919", "14A498FEEF74EEE556D3031B", "067B3B125B192856461259A1", "EDA2FCE9C65883A2518904E0", "9792B083638D5E723B71AE78", "0A3E27B8CA818264D75C8D81");
+			"children" = ("5CE80E5C0EEC46D453778C6F", "E69311B996C98C0DEA3DC014", "ACB7F8807B8DB830116E6428", "082E8D619066CE94A801AF10", "E85E242E201A52A8D757BE66", "22205471A27EC101F07A08B9", "80B5493B5C2DE8EEDF045184", "6C69577244D42E5C28496B99", "E1900F0E92B2A964F4F8CBDF", "2F460DD45626EF13634988C0", "80DBF2BC396FF427784E8C42", "7A70FD284DA89BFE65159099", "3A8535EDD8741B947D1B76CD", "2E79850A99647BEF8875EA36", "23625C0A38839A59AE6490BA", "622DA3C269CD47F9BB3C81C4", "1D9D1BDBD0633B8BFC206A62", "E31FDCADB1BA59C573A6F1B9", "3416714A6B187DA12E0F2A91", "9E3563671E982ED333725259", "633E11F2F929593075136E86", "6FEF062DF36FE332F554D51A", "07585D201FB3878AFC59B9B3", "45E4F21A5BA8E81264DE6428", "62BE318E65BC2A23384FE99C", "25BC499E0177BCC65B363919", "14A498FEEF74EEE556D3031B", "067B3B125B192856461259A1", "EDA2FCE9C65883A2518904E0", "9792B083638D5E723B71AE78", "0A3E27B8CA818264D75C8D81");
 			"sourceTree" = "<group>";
 		};
 		"5DF0EAF287A59303D4EFEAF3" = {

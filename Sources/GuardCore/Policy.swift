@@ -8,15 +8,17 @@ public enum GuardConstants {
 public struct FlowIdentity: Sendable {
     public var signingIdentifier: String?
     public var hostname: String?
+    public var remoteAddress: GuardIPAddress?
 
-    public init(signingIdentifier: String?, hostname: String?) {
+    public init(signingIdentifier: String?, hostname: String?, remoteAddress: GuardIPAddress? = nil) {
         self.signingIdentifier = signingIdentifier
         self.hostname = hostname
+        self.remoteAddress = remoteAddress
     }
 }
 
 public enum FlowScope: String, Sendable {
-    case claude, browser, unattributed, unrelated
+    case claude, unrelated
 }
 
 public struct GuardPolicy: Sendable {
@@ -29,16 +31,11 @@ public struct GuardPolicy: Sendable {
             return .claude
         }
         if let host = flow.hostname, Self.isClaudeDomain(host) { return .claude }
-        // All browser connections require a verified VPN interface. Hostnames can be absent,
-        // and HTTP/2 coalescing can reuse a connection for a different hostname.
-        let browsers = ["com.apple.safari", "com.apple.webkit", "com.google.chrome",
-                        "com.brave.browser", "com.microsoft.edgemac", "org.mozilla.firefox",
-                        "org.mozilla.nightly", "company.thebrowser.browser", "company.thebrowser.dia",
-                        "app.zen-browser.zen", "org.chromium.chromium", "com.vivaldi.vivaldi",
-                        "com.operasoftware.opera"]
-        if let id, browsers.contains(where: { id == $0 || id.hasPrefix($0 + ".") }) { return .browser }
-        // No attribution is not permission to bypass the policy.
-        if id == nil || id?.isEmpty == true { return .unattributed }
+        if let address = flow.remoteAddress,
+           ClaudeIPRanges.bundled.networks.contains(where: { $0.contains(address) }) { return .claude }
+        // This product has Claude-only scope. An unknown hostname or process is
+        // insufficient grounds to block an unrelated app or the whole browser.
+        // Hidden destinations and reused connections remain a coverage limitation.
         return .unrelated
     }
 

@@ -12,13 +12,11 @@ A small, open-source macOS menu bar app that automatically detects connected VPN
 - No connected VPN, unavailable detection, or incomplete filter readiness: guarded connections are dropped. A VPN with no readable macOS service/interface association remains unverified and blocked. Legacy VPN tools that do not register a service need additional provider support; this is not a claim to detect every VPN implementation.
 - Provider names come from macOS service metadata. No guesses from installed app names, public-IP lookups, traffic probes, or undocumented VPN status values are used. This identifies the local service; it is not cryptographic verification of the remote VPN provider.
 - Claude Desktop and its helpers are recognized by signing identifier. Known Claude/Anthropic domains are guarded when the OS supplies hostname metadata.
-- **All connections from recognized browsers require a VPN**, including other websites. Missing hostnames, encrypted DNS, QUIC, and HTTP/2 connection reuse make a Claude-only promise unreliable at the socket layer. This conservative behavior is shown in the app before installing.
-- Unattributed flows are also guarded. This can affect unsigned tools or system services whose identity cannot be read.
+- Browser and unattributed flows are guarded when the destination matches a Claude hostname or bundled core IP range. Missing hostnames and reused connections still limit coverage for destinations outside those ranges.
 - Localhost connections from guarded apps are dropped, including local proxy connections. A browser or system proxy does not qualify as a VPN.
 - The packet provider checks the actual ingress/egress interface for learned guarded addresses in both directions. Closing the menu bar app leaves the system extension running.
 - The browser companion redirects Claude main-frame navigation to its bundled warning page. It reads live filter readiness through a read-only native messaging helper. No TLS interception or root certificate is involved.
 
-Recognized browsers: Safari/WebKit, Chrome/Chromium, Brave, Edge, Firefox/Nightly, Arc, Dia, Zen, Vivaldi, and Opera, including matching helper identifiers. Other browsers can be added in `Sources/GuardCore/Policy.swift`.
 
 ## Build and check
 
@@ -91,7 +89,7 @@ The warning page offers **Check again** and, when the filter reports readiness, 
 
 The two providers must share a process and agree on configuration revisions. Until both are ready, guarded flows are dropped. No network payloads, URLs, or conversation contents are logged. The companion temporarily stores a blocked destination in browser session storage to support retry; it is removed when the tab closes and is never sent to the native helper.
 
-Packet rules retain learned addresses for the provider's lifetime. This prevents forgetting an address while a connection is still active, but shared CDN addresses can block unrelated applications too. At the bounded address limit, off-tunnel packet handling becomes more restrictive rather than evicting rules.
+Packet rules retain learned addresses for the provider's lifetime. This prevents forgetting an address while a connection is still active, but shared CDN addresses can block unrelated applications too. At the address limit, the data provider rejects guarded flows and existing packet rules stay in place.
 
 ## Validation required before release
 

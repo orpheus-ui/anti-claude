@@ -64,10 +64,12 @@ final class DataProvider: NEFilterDataProvider {
 
     private func needsGuard(_ flow: NEFilterFlow) -> Bool {
         let socket = flow as? NEFilterSocketFlow
+        let endpoint = socket?.remoteEndpoint as? NWHostEndpoint
         let identity = FlowIdentity(
             signingIdentifier: signingIdentifier(flow.sourceAppAuditToken)
                 ?? signingIdentifier(flow.sourceProcessAuditToken),
-            hostname: socket?.remoteHostname ?? flow.url?.host)
+            hostname: socket?.remoteHostname ?? flow.url?.host,
+            remoteAddress: endpoint.flatMap { GuardIPAddress(text: $0.hostname) })
         return policy.scope(of: identity) != .unrelated
     }
 

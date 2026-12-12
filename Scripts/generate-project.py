@@ -74,6 +74,7 @@ for name, directory, product_type in [
         }
         if name == "AntiClaude":
             settings.update(PRODUCT_BUNDLE_IDENTIFIER="io.github.anticlaude.AntiClaude",
+                            SWIFT_INCLUDE_PATHS=["$(inherited)", "$(SRCROOT)/Sources/CBoundHTTPS"],
                             INFOPLIST_FILE="Configuration/App-Info.plist", CODE_SIGN_ENTITLEMENTS="Configuration/App.entitlements")
         elif name == "AntiClaudeFilter":
             settings.update(PRODUCT_BUNDLE_IDENTIFIER="io.github.anticlaude.AntiClaude.Filter",

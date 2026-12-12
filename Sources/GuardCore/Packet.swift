@@ -68,7 +68,8 @@ public struct PacketPolicy: Sendable {
 
     public func shouldDrop(source: GuardIPAddress, destination: GuardIPAddress, interfaceName: String,
                            interfaceIndex: UInt32, trustedTunnels: [TunnelInterface]) -> Bool {
-        guard saturated || addresses.contains(source) || addresses.contains(destination) else { return false }
+        let coreDestination = ClaudeIPRanges.bundled.networks.contains { $0.contains(source) || $0.contains(destination) }
+        guard coreDestination || addresses.contains(source) || addresses.contains(destination) else { return false }
         return !trustedTunnels.contains { tunnel in
             tunnel.isTunnel && tunnel.hasUsableAddress && tunnel.index != 0
                 && interfaceName == tunnel.name && interfaceIndex == tunnel.index

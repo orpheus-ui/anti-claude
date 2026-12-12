@@ -7,7 +7,8 @@ let package = Package(
     products: [.executable(name: "AntiClaude", targets: ["AntiClaude"])],
     targets: [
         .target(name: "GuardCore"),
-        .executableTarget(name: "AntiClaude", dependencies: ["GuardCore"]),
+        .systemLibrary(name: "CBoundHTTPS", path: "Sources/CBoundHTTPS"),
+        .executableTarget(name: "AntiClaude", dependencies: ["GuardCore", "CBoundHTTPS"]),
         .executableTarget(name: "GuardExtension", dependencies: ["GuardCore"]),
         .executableTarget(name: "GuardBridge", dependencies: ["GuardCore"]),
         .testTarget(name: "GuardCoreTests", dependencies: ["GuardCore"])

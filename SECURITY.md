@@ -20,7 +20,7 @@ Include affected versions, expected and observed behavior, and a minimal reprodu
 
 The experimental filter accepts interfaces associated with connected macOS VPN services and checks the interface used by guarded packets. Metadata must remain fresh. VPN availability is not proof of remote provider identity or a guarantee that all application traffic uses the VPN.
 
-Recognized browser connections are guarded broadly because destination hostnames can be hidden or connections reused. Shared destination addresses may affect unrelated applications. Arbitrary clients, custom browsers, indirect proxies, boot-time ordering, extension crashes, and the first packet of a new flow require additional validation or coverage.
+The filter targets Claude process identities, known domains, and bundled core IP ranges. Shared destination addresses may affect unrelated applications. Indirect proxies, hidden hostnames, reused connections, boot-time ordering, extension crashes, and the first packet of a new flow require additional validation or coverage.
 
 Do not claim that a change is leak-proof based only on unit tests. Signed builds require system-level validation with TCP, UDP/QUIC, IPv4, IPv6, sleep/wake, network changes, split tunneling, and failure scenarios.
 

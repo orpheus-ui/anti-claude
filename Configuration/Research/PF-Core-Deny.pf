@@ -1,0 +1,13 @@
+# RESEARCH SAMPLE ONLY. Not installed, enabled, or used by the application.
+# This is the default-deny portion only; it has NO VPN allow rules.
+# Source reviewed 2026-12-12:
+# https://platform.claude.com/docs/en/api/ip-addresses#inbound-ip-addresses
+# These are client destination ranges, not Anthropic's MCP egress ranges.
+
+table <ac_core_v4> persist { 160.79.104.0/23, 153.61.224.0/22 }
+table <ac_core_v6> persist { 2607:6bc0::/48 }
+
+block drop quick inet from any to <ac_core_v4> label "ac-core-dst-v4"
+block drop quick inet from <ac_core_v4> to any label "ac-core-src-v4"
+block drop quick inet6 from any to <ac_core_v6> label "ac-core-dst-v6"
+block drop quick inet6 from <ac_core_v6> to any label "ac-core-src-v6"

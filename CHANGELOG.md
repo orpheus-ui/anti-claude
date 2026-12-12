@@ -2,7 +2,18 @@
 
 All notable changes are documented here. Preview releases are not production security tools.
 
-## [0.2.0-preview.1] - 2026-12-12
+## Unreleased
+
+- Add an experimental Claude Desktop timezone selector with Canadian presets and other IANA regions, applied only to a fresh launch through the app.
+- Add opt-in **Match with VPN** using provider-independent, strictly VPN-bound IP geolocation with explicit service disclosure, IPv4/IPv6 interface checks, and no silent timezone or direct-network fallback.
+- Add a Desktop launch action gated on a verified VPN and active traffic protection.
+- Check Anthropic's public IPv4 and IPv6 ranges over a verified VPN and retain the last valid data if the check fails.
+- Scope the experimental filter to identifiable Claude traffic and add a syntax-checked PF policy prototype for core Claude destinations.
+- Check public GitHub releases with optional automatic checks and a link to a validated release page.
+- Document mitmproxy's encrypted passthrough experiment and the reasons it is insufficient as a standalone enforcement backend.
+- Network blocking remains unavailable in the preview. No security release is published from these experiments.
+
+## 0.2.0-preview.1 (unpublished) - 2026-12-12
 
 ### Added
 
@@ -27,5 +38,3 @@ All notable changes are documented here. Preview releases are not production sec
 - The preview is ad hoc signed and is not notarized. No Intel download is included.
 - Network enforcement remains experimental source code requiring signing, user approval, and live integration validation.
 - The browser companion requires the enforcement build and a registered native messaging host.
-
-[0.2.0-preview.1]: https://github.com/orpheus-ui/anti-claude/releases/tag/v0.2.0-preview.1

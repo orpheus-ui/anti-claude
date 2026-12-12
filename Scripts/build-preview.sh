@@ -25,7 +25,7 @@ from pathlib import Path
 info = {"CFBundleExecutable": "AntiClaude", "CFBundleIdentifier": "io.github.anticlaude.preview",
         "CFBundleName": "Anti-Claude Preview", "CFBundleDisplayName": "Anti-Claude Preview",
         "CFBundlePackageType": "APPL", "CFBundleVersion": "2",
-        "CFBundleShortVersionString": "0.2.0", "CFBundleIconFile": "AppIcon",
+        "CFBundleShortVersionString": "0.2.0", "CFBundleIconFile": "AppIcon", "GuardReleaseVersion": "0.2.0-preview.1",
         "LSUIElement": True, "LSMinimumSystemVersion": "14.0",
         "NSHumanReadableCopyright": "Copyright © 2026 Anti-Claude contributors. MIT License."}
 with (Path(sys.argv[1]) / "Contents/Info.plist").open("wb") as output:
