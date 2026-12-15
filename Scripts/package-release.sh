@@ -1,7 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 cd "${0:A:h:h}"
-version="0.2.0-preview.1"
+version=$(<Configuration/PreviewVersion.txt)
 architecture=$(uname -m)
 if [[ "$architecture" != arm64 ]]; then
     print -u2 "This release recipe currently supports Apple silicon only."

@@ -12,7 +12,7 @@ struct CoreFirewallPolicyTests {
         #expect(rules.contains("160.79.104.0/23"))
     }
 
-    @Test(arguments: ["en0", "utun", "utun1\npass quick all", "utun1 all", "ppp-1", "utun1234567890123456"])
+    @Test(arguments: ["en0", "utun", "utun1\npass quick all", "utun1 all", "ppp-1", "ipsecid2", "utun1234567890123456"])
     func untrustedInterfaceTextCannotBecomeAnAllowRule(_ name: String) {
         #expect(throws: CoreFirewallPolicy.PolicyError.self) {
             try CoreFirewallPolicy(verifiedTunnels: [.init(name: name, index: 12, addresses: ["10.8.0.2"])])
@@ -31,7 +31,7 @@ struct CoreFirewallPolicyTests {
         try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: temporary) }
         let a = TunnelInterface(name: "utun7", index: 12, addresses: ["10.8.0.2"])
-        let b = TunnelInterface(name: "ppp0", index: 13, addresses: ["2001:db8::1"])
+        let b = TunnelInterface(name: "ipsec0", index: 13, addresses: ["2001:db8::1"])
         for tunnels in [[], [a], [a, b]] {
             let policy = try CoreFirewallPolicy(verifiedTunnels: tunnels)
             let file = temporary.appendingPathComponent("core.pf")
@@ -47,6 +47,13 @@ struct CoreFirewallPolicyTests {
             #expect(process.terminationStatus == 0)
             for rule in policy.rules.split(separator: "\n") where rule.hasPrefix("pass ") {
                 #expect(rule.hasSuffix(" no state"))
+            }
+            if tunnels.contains(a) {
+                #expect(policy.rules.contains("pass quick on utun7 inet from { 10.8.0.2 } to <ac_core_v4> no state"))
+                #expect(!policy.rules.contains("pass quick on utun7 inet6"))
+            }
+            if tunnels.contains(b) {
+                #expect(policy.rules.contains("pass quick on ipsec0 inet6 from <ac_core_v6> to { 2001:db8::1 } no state"))
             }
         }
     }

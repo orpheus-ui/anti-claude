@@ -24,6 +24,10 @@ public struct DesktopTimeZone: Equatable, Hashable, Sendable, Identifiable {
         return (city.isEmpty ? identifier : city).replacingOccurrences(of: "_", with: " ")
     }
 
+    public var region: String? {
+        identifier.flatMap { $0.split(separator: "/").first.map(String.init) }
+    }
+
     /// Launch Services receives only this override, never the controller's environment.
     public var launchEnvironment: [String: String] {
         identifier.map { ["TZ": $0] } ?? [:]
@@ -35,9 +39,19 @@ public struct DesktopTimeZone: Equatable, Hashable, Sendable, Identifiable {
     ].compactMap(DesktopTimeZone.init(identifier:))
 
     public static let all: [DesktopTimeZone] = known.sorted().compactMap(DesktopTimeZone.init(identifier:))
-    public static let regions = Array(Set(all.compactMap { $0.identifier?.split(separator: "/").first.map(String.init) })).sorted()
+    private static let byRegion = Dictionary(grouping: all) { $0.region ?? "" }
+    public static let regions = byRegion.keys.sorted()
 
     public static func inRegion(_ region: String) -> [DesktopTimeZone] {
-        all.filter { $0.identifier?.split(separator: "/").first.map(String.init) == region }
+        byRegion[region] ?? []
+    }
+
+    public static func search(_ query: String) -> [DesktopTimeZone] {
+        let terms = query.split { !$0.isLetter && !$0.isNumber }
+        guard !terms.isEmpty else { return [] }
+        return all.filter { zone in
+            let location = "\(zone.region ?? "") \(zone.label)"
+            return terms.allSatisfy { location.localizedStandardContains(String($0)) }
+        }
     }
 }

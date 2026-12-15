@@ -20,4 +20,11 @@ struct DesktopTimeZoneTests {
         #expect(DesktopTimeZone.canada.contains { $0.identifier == "America/Regina" })
         #expect(DesktopTimeZone.all.allSatisfy { !$0.label.isEmpty })
     }
+
+    @Test(arguments: [("  VANCOUVER  ", "America/Vancouver"), ("America/New_York", "America/New_York"),
+                      ("St. John's", "America/St_Johns"), ("UTC", "UTC")])
+    func findsTimezonesByCityAndRegion(query: String, identifier: String) {
+        #expect(DesktopTimeZone.search(query).contains { $0.identifier == identifier })
+        #expect(DesktopTimeZone.search("no such timezone").isEmpty)
+    }
 }

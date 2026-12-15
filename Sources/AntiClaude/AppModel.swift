@@ -14,7 +14,7 @@ import GuardCore
     @Published private(set) var isBusy = false
     @Published private(set) var isEnabled = false
     @Published private(set) var health: ProviderHealth?
-    @Published private var currentTime = Date()
+    private var currentTime = Date()
     @Published var message: String?
     @Published var startsAtLogin = SMAppService.mainApp.status == .enabled
     @Published var showDisableConfirmation = false
@@ -25,12 +25,17 @@ import GuardCore
     @Published private(set) var desktopTimeZone = (UserDefaults.standard.string(forKey: "claudeDesktopTimeZone")
         .flatMap(DesktopTimeZone.init(identifier:))) ?? .system
     @Published private(set) var isLaunchingClaude = false
+    @Published private(set) var claudeIsRunning = !NSRunningApplication
+        .runningApplications(withBundleIdentifier: DesktopLauncher.claudeBundleIdentifier).isEmpty
     @Published private(set) var matchesVPNTimeZone = UserDefaults.standard.bool(forKey: "matchVPNTimeZone")
         && UserDefaults.standard.bool(forKey: "vpnTimeZoneLookupConsent")
     @Published private(set) var matchingVPNTimeZone = false
     @Published private(set) var matchedVPNTimeZone: DesktopTimeZone?
     @Published private(set) var timeZoneMessage: String?
     @Published var showVPNTimeZoneConsent = false
+    @Published private(set) var firewallTestStatus: String?
+    @Published private(set) var firewallTestBusy = false
+    private var testedTunnels: [TunnelInterface] = []
     private var vpnTimeZoneTask: Task<Void, Never>?
     private var vpnTimeZoneGeneration = UUID()
 
@@ -46,25 +51,30 @@ import GuardCore
     private var requestStarted = Date.distantPast
     private var updateTimer: Timer?
     let releaseVersion = ReleaseVersion(Bundle.main.object(forInfoDictionaryKey: "GuardReleaseVersion") as? String
-        ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0-preview.1")!
+        ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0-preview.2")!
 
     var protectionState: ProtectionState {
+        protectionState(at: currentTime)
+    }
+
+    private func protectionState(at time: Date) -> ProtectionState {
         .resolve(isPreview: isPreview, isEnabled: isEnabled, isSettingUp: isBusy,
-                 isInitialCheck: currentTime.timeIntervalSince(firstHealthCheck) < 3,
-                 health: health, healthIsFresh: currentTime.timeIntervalSince(lastHealth) < 3,
+                 isInitialCheck: time.timeIntervalSince(firstHealthCheck) < 3,
+                 health: health, healthIsFresh: time.timeIntervalSince(lastHealth) < 3,
                  configurationMatches: health?.configurationRevision == applied.revision)
     }
 
     var canAccess: Bool { protectionState == .ready }
     var hasConnectedVPN: Bool { detectedVPN.isAvailable && !detectedVPN.trustedTunnels.isEmpty }
-    var claudeIsRunning: Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: DesktopLauncher.claudeBundleIdentifier).isEmpty
-    }
     var desktopTimeZoneSelectionLabel: String { matchesVPNTimeZone ? "Match with VPN" : desktopTimeZone.label }
     var desktopTimeZoneCaption: String {
         if isLaunchingClaude { return matchesVPNTimeZone ? "Matching the VPN timezone before launch…" : "Opening Claude Desktop…" }
         if matchingVPNTimeZone { return "Finding the VPN exit timezone…" }
         if let timeZoneMessage { return timeZoneMessage }
+        if isPreview {
+            if let matchedVPNTimeZone, matchesVPNTimeZone { return "VPN estimate · \(matchedVPNTimeZone.label)" }
+            return "This setting applies only when Claude Desktop is opened from the enforcement build."
+        }
         if claudeIsRunning { return "Quit Claude, then open it here to apply." }
         if matchesVPNTimeZone {
             return matchedVPNTimeZone.map { "VPN estimate: \($0.label). Applies on next launch." }
@@ -75,7 +85,7 @@ import GuardCore
     }
     var headline: String {
         switch protectionState {
-        case .preview: return "Preview · no blocking"
+        case .preview: return "Local blocking test"
         case .off: return "Protection is off"
         case .settingUp: return "Finish setup in macOS"
         case .checking: return "Checking protection…"
@@ -87,12 +97,17 @@ import GuardCore
 
     var detail: String {
         switch protectionState {
-        case .preview: return "This build detects your VPN. It does not block Claude or browser traffic."
+        case .preview:
+            return "Test the published Claude IP ranges with macOS Packet Filter. Changes require administrator approval and last for this boot."
         case .off: return "Enable protection to block Claude whenever your VPN disconnects."
         case .settingUp: return "Approve Anti-Claude’s network extension and filter when macOS asks."
         case .checking: return "Waiting for the network filter to respond."
         case .needsAttention: return "We can’t confirm that protection is working. Check the network filter in System Settings."
-        case .blocked: return "Connect a VPN to access Claude. Protection will resume automatically."
+        case .blocked:
+            if health?.vpnDetection.services.contains(where: { $0.state == .connected }) == true {
+                return "Claude stays blocked until Anti-Claude can verify the VPN tunnel."
+            }
+            return "Connect a VPN to access Claude. Protection will resume automatically."
         case .ready:
             return "Using \(health?.vpnDetection.providerLabel ?? detectedVPN.providerLabel). Claude is blocked if your VPN disconnects."
         }
@@ -101,16 +116,16 @@ import GuardCore
     var vpnName: String {
         guard detectedVPN.isAvailable else { return "VPN status unavailable" }
         if !detectedVPN.connectedServices.isEmpty { return detectedVPN.providerLabel }
+        if let service = detectedVPN.services.first(where: { $0.state == .connected }) { return service.name }
         if let service = detectedVPN.services.first(where: { $0.state == .connecting }) { return service.name }
-        if detectedVPN.services.contains(where: { $0.state == .connected }) { return "VPN connection unverified" }
         return "No VPN connected"
     }
 
     var vpnStatus: String {
         guard detectedVPN.isAvailable else { return "Unable to read VPN status" }
         if !detectedVPN.connectedServices.isEmpty { return "Connected" }
+        if detectedVPN.services.contains(where: { $0.state == .connected }) { return "Tunnel could not be verified" }
         if detectedVPN.services.contains(where: { $0.state == .connecting }) { return "Connecting…" }
-        if detectedVPN.services.contains(where: { $0.state == .connected }) { return "Waiting for a VPN connection" }
         return "Connect a VPN to continue"
     }
 
@@ -124,10 +139,13 @@ import GuardCore
         }
         vpnMonitor = VPNMonitor { [weak self] snapshot in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self, self.detectedVPN != snapshot else { return }
                 let previous = self.detectedVPN.trustedTunnels
                 self.detectedVPN = snapshot
                 if previous != snapshot.trustedTunnels {
+                    if !self.testedTunnels.isEmpty && self.testedTunnels != snapshot.trustedTunnels {
+                        self.firewallTestStatus = "VPN changed. Apply the test to the current VPN before using Claude."
+                    }
                     self.coreRanges.vpnChanged(snapshot)
                     self.invalidateVPNTimeZone()
                     if self.matchesVPNTimeZone && !self.isLaunchingClaude && snapshot.trustedTunnels.count == 1 {
@@ -141,7 +159,12 @@ import GuardCore
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
-                self.currentTime = Date()
+                let now = Date()
+                if self.protectionState(at: now) != self.protectionState { self.objectWillChange.send() }
+                self.currentTime = now
+                let running = !NSRunningApplication
+                    .runningApplications(withBundleIdentifier: DesktopLauncher.claudeBundleIdentifier).isEmpty
+                if self.claudeIsRunning != running { self.claudeIsRunning = running }
                 self.pollHealth()
             }
         }
@@ -152,6 +175,35 @@ import GuardCore
             }
         }
         configureAutomaticUpdates()
+    }
+
+    func runFirewallTest(_ mode: CoreFirewallTest.Mode) {
+        guard isPreview, !firewallTestBusy else { return }
+        firewallTestBusy = true
+        let tunnels = detectedVPN.trustedTunnels
+        Task {
+            defer { firewallTestBusy = false }
+            do {
+                try await Task.detached(priority: .userInitiated) { try CoreFirewallTest.apply(mode) }.value
+                switch mode {
+                case .block:
+                    testedTunnels = []
+                    firewallTestStatus = "Test active. Claude’s published ranges are blocked."
+                case .currentVPN:
+                    testedTunnels = tunnels
+                    firewallTestStatus = tunnels == detectedVPN.trustedTunnels
+                        ? "Test active. Published ranges are allowed only on the verified tunnel."
+                        : "VPN changed. Apply the test to the current VPN before using Claude."
+                case .stop:
+                    testedTunnels = []
+                    firewallTestStatus = "Blocking test stopped."
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                firewallTestStatus = error.localizedDescription
+            }
+        }
     }
 
     func setAutomaticUpdates(_ enabled: Bool) {
@@ -412,8 +464,12 @@ import GuardCore
             Task { @MainActor in
                 guard let self, self.pendingHealthRequest == requestID else { return }
                 self.pendingHealthRequest = nil
-                self.health = try? JSONDecoder().decode(ProviderHealth.self, from: data)
+                let health = try? JSONDecoder().decode(ProviderHealth.self, from: data)
+                if self.health == health, self.currentTime.timeIntervalSince(self.lastHealth) >= 3 {
+                    self.objectWillChange.send()
+                }
                 self.lastHealth = Date()
+                if self.health != health { self.health = health }
             }
         }
     }

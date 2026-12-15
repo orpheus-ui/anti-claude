@@ -7,11 +7,14 @@ public enum GuardConstants {
 
 public struct FlowIdentity: Sendable {
     public var signingIdentifier: String?
+    public var processSigningIdentifier: String?
     public var hostname: String?
     public var remoteAddress: GuardIPAddress?
 
-    public init(signingIdentifier: String?, hostname: String?, remoteAddress: GuardIPAddress? = nil) {
+    public init(signingIdentifier: String?, hostname: String?, remoteAddress: GuardIPAddress? = nil,
+                processSigningIdentifier: String? = nil) {
         self.signingIdentifier = signingIdentifier
+        self.processSigningIdentifier = processSigningIdentifier
         self.hostname = hostname
         self.remoteAddress = remoteAddress
     }
@@ -25,9 +28,7 @@ public struct GuardPolicy: Sendable {
     public init() {}
 
     public func scope(of flow: FlowIdentity) -> FlowScope {
-        let id = flow.signingIdentifier?.lowercased()
-        if let id, id == "com.anthropic.claudefordesktop" || id.hasPrefix("com.anthropic.claudefordesktop.")
-            || id == "claude" || id.hasPrefix("com.anthropic.claude.") {
+        if Self.isClaudeProcess(flow.signingIdentifier) || Self.isClaudeProcess(flow.processSigningIdentifier) {
             return .claude
         }
         if let host = flow.hostname, Self.isClaudeDomain(host) { return .claude }
@@ -37,6 +38,12 @@ public struct GuardPolicy: Sendable {
         // insufficient grounds to block an unrelated app or the whole browser.
         // Hidden destinations and reused connections remain a coverage limitation.
         return .unrelated
+    }
+
+    private static func isClaudeProcess(_ identifier: String?) -> Bool {
+        guard let id = identifier?.lowercased() else { return false }
+        return id == "com.anthropic.claudefordesktop" || id.hasPrefix("com.anthropic.claudefordesktop.")
+            || id == "com.anthropic.claude-code" || id == "claude" || id.hasPrefix("com.anthropic.claude.")
     }
 
     public static func isClaudeDomain(_ value: String) -> Bool {
@@ -73,7 +80,7 @@ public struct GuardConfiguration: Codable, Equatable, Sendable {
     }
 }
 
-public struct ProviderHealth: Codable, Sendable {
+public struct ProviderHealth: Codable, Equatable, Sendable {
     public var dataReady: Bool
     public var packetReady: Bool
     public var tunnelAvailable: Bool

@@ -5,6 +5,7 @@ export CLANG_MODULE_CACHE_PATH="$PWD/.build/clang-cache"
 export SWIFTPM_MODULECACHE_OVERRIDE="$PWD/.build/clang-cache"
 mkdir -p .build/cache .build/clang-cache
 configuration="${BUILD_CONFIGURATION:-debug}"
+version=$(<Configuration/PreviewVersion.txt)
 swift build --disable-sandbox --cache-path .build/cache -c "$configuration" --product AntiClaude \
     -Xswiftc -debug-prefix-map -Xswiftc "$PWD=/src/anti-claude" \
     -Xswiftc -file-prefix-map -Xswiftc "$PWD=/src/anti-claude"
@@ -18,14 +19,17 @@ if [[ ! -f Assets/AppIcon.icns ]]; then
     iconutil -c icns build/Artwork/AppIcon.iconset -o Assets/AppIcon.icns
 fi
 cp Assets/AppIcon.icns "$preview_path/Contents/Resources/AppIcon.icns"
-python3 - "$preview_path" <<'PY'
+python3 - "$preview_path" "$version" <<'PY'
 import plistlib
 import sys
 from pathlib import Path
+release_version = sys.argv[2]
+short_version, preview_number = release_version.split("-preview.", 1)
+build_number = str(int(preview_number) + 1)
 info = {"CFBundleExecutable": "AntiClaude", "CFBundleIdentifier": "io.github.anticlaude.preview",
         "CFBundleName": "Anti-Claude Preview", "CFBundleDisplayName": "Anti-Claude Preview",
-        "CFBundlePackageType": "APPL", "CFBundleVersion": "2",
-        "CFBundleShortVersionString": "0.2.0", "CFBundleIconFile": "AppIcon", "GuardReleaseVersion": "0.2.0-preview.1",
+        "CFBundlePackageType": "APPL", "CFBundleVersion": build_number,
+        "CFBundleShortVersionString": short_version, "CFBundleIconFile": "AppIcon", "GuardReleaseVersion": release_version,
         "LSUIElement": True, "LSMinimumSystemVersion": "14.0",
         "NSHumanReadableCopyright": "Copyright © 2026 Anti-Claude contributors. MIT License."}
 with (Path(sys.argv[1]) / "Contents/Info.plist").open("wb") as output:

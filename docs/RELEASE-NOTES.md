@@ -1,35 +1,32 @@
-# Anti-Claude 0.2.0 — Developer Preview 1
+# Anti-Claude 0.2.0 Developer Preview 2
 
-This release introduces a native, anchored menu bar popover and automatic VPN detection with human-readable service names.
+This Apple silicon preview adds a local blocking test for Anthropic’s published Claude IP ranges. It uses macOS Packet Filter and needs administrator approval. It works without an Apple Developer account.
 
-**This preview does not block traffic.** It detects VPN connectivity and previews the interface. No network extension or login item is installed by the preview.
+## Try the blocking test
 
-## Highlights
+1. Open **Anti-Claude Preview** and click its shield icon in the menu bar.
+2. Choose **Block now** and try a fresh Claude connection. The test blocks the published ranges even while a VPN is connected.
+3. Choose **Use current VPN** to allow those ranges on the verified tunnel. Repeat this step after a VPN reconnect.
+4. Choose **Stop test** to remove the rules. The rules also clear when the Mac reboots.
 
-- Automatic detection of connected macOS VPN services; no adapter picker or IP addresses in the main interface.
-- VPN details open in a standard native menu, keeping the main panel at its existing size and avoiding the collapsible-list shadow issue.
-- A visible Start at login switch with its preview limitation clearly explained.
-- Original application icon, optimized application bundle, disk image, ZIP, and SHA-256 checksums.
-- Public security, privacy, contribution, and development documentation.
+The rules cover the main Claude API, Console, and claude.ai addresses. Sign-in services, CDNs, plugins, proxies, and other auxiliary destinations can use separate addresses. [Anthropic’s published ranges](https://platform.claude.com/docs/en/api/ip-addresses#inbound-ip-addresses) · [Local blocking test guide](https://github.com/orpheus-ui/anti-claude/blob/v0.2.0-preview.2/docs/DEVELOPMENT.md#local-blocking-test-without-developer-signing)
+
+## Other changes
+
+- Automatic VPN detection uses macOS tunnel information and has no provider picker.
+- The menu bar panel keeps a fixed size when changing pages. The timezone picker supports region browsing, city search, and opt-in VPN matching.
+- The separate experimental Network Extension recognizes the native Claude Code CLI.
 
 ## Downloads
 
 | Asset | Purpose |
 | --- | --- |
-| `AntiClaude-0.2.0-preview.1-macos-arm64.dmg` | Disk image with the preview app, Applications shortcut, and release guide |
-| `AntiClaude-0.2.0-preview.1-macos-arm64.zip` | Preview application archive |
-| `SHA256SUMS.txt` | SHA-256 checksums for the release archives |
+| `AntiClaude-0.2.0-preview.2-macos-arm64.dmg` | Disk image with the app and quick-start guide |
+| `AntiClaude-0.2.0-preview.2-macos-arm64.zip` | Application archive |
+| `SHA256SUMS.txt` | SHA-256 checksums for both archives |
 
-Requires an Apple silicon Mac running macOS 14 or later. The preview is ad hoc signed and is **not Developer ID signed or notarized**; macOS may prevent it from opening. Source builds are supported. There is no Intel download in this release.
+Requires macOS 14 or later on Apple silicon. The preview uses an ad hoc signature and ships without notarization. You can also build it from the tagged source.
 
-## Enforcement status
+## Validation
 
-The repository includes an experimental network extension and browser companion. A usable enforcement release still requires Apple signing/provisioning, macOS approval, and system-level leak testing. The browser companion requires that enforcement build and its native messaging host.
-
-The experimental policy also guards all traffic from recognized browsers. Its scope and limitations are documented in [the development guide](https://github.com/orpheus-ui/anti-claude/blob/main/docs/DEVELOPMENT.md).
-
-## Privacy and validation
-
-Publishable source and unpacked app contents are checked for common credential patterns, private configuration files, and local identity/path markers. Release executables have debug metadata and local runtime search paths removed. These checks do not constitute a complete security audit.
-
-The release is validated with Swift policy/state tests, browser companion tests, native-message framing checks, and project metadata checks. See [the changelog](https://github.com/orpheus-ui/anti-claude/blob/main/CHANGELOG.md) for the complete change list.
+The automated suite covers policy, VPN and socket binding, browser behavior, and native messaging. The live IPv4 test confirmed that Packet Filter dropped an HTTPS connection to the Claude API in **Block now** mode, and that the API responded through a verified VPN in **Use current VPN** mode. An unrelated HTTPS request succeeded during blocking. [Implementation status](https://github.com/orpheus-ui/anti-claude/blob/v0.2.0-preview.2/docs/IMPLEMENTATION-STATUS.md)

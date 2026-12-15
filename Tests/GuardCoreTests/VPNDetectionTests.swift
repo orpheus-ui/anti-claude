@@ -3,18 +3,18 @@ import Foundation
 @testable import GuardCore
 
 struct VPNDetectionTests {
-    private let express = TunnelInterface(name: "utun4", index: 18, addresses: ["192.0.2.10", "2001:db8:100::10"])
+    private let firstTunnel = TunnelInterface(name: "utun4", index: 18, addresses: ["192.0.2.10", "2001:db8:100::10"])
     private let another = TunnelInterface(name: "utun5", index: 19, addresses: ["10.9.0.2"])
 
     private func snapshot(_ state: VPNConnectionState = .connected, tunnels: [TunnelInterface]? = nil,
                           available: Bool = true) -> VPNDetectionSnapshot {
-        .init(services: [.init(id: "vpn-service", name: "Example VPN", state: state, tunnels: tunnels ?? [express])],
+        .init(services: [.init(id: "vpn-service", name: "Example VPN", state: state, tunnels: tunnels ?? [firstTunnel])],
               isAvailable: available)
     }
 
     @Test func connectedServiceProvidesItsNameAndTunnel() {
         #expect(snapshot().providerLabel == "Example VPN")
-        #expect(snapshot().trustedTunnels == [express])
+        #expect(snapshot().trustedTunnels == [firstTunnel])
     }
 
     @Test func backgroundAdaptersAndAbsentAssociationNeverQualify() {
@@ -36,9 +36,9 @@ struct VPNDetectionTests {
 
     @Test func automaticallyAcceptsMultipleConnectedProviders() throws {
         let services = [
-            VPNService(id: "a", name: "Example VPN", state: .connected, tunnels: [express]),
+            VPNService(id: "a", name: "Example VPN", state: .connected, tunnels: [firstTunnel]),
             VPNService(id: "b", name: "Work VPN", state: .connected, tunnels: [another]),
-            VPNService(id: "c", name: "Disconnected VPN", state: .disconnected, tunnels: [express])
+            VPNService(id: "c", name: "Disconnected VPN", state: .disconnected, tunnels: [firstTunnel])
         ]
         let current = VPNDetectionSnapshot(services: services, isAvailable: true)
         #expect(current.trustedTunnels.count == 2)
@@ -64,8 +64,8 @@ struct VPNDetectionTests {
         let current = snapshot(tunnels: [reconnected]).trustedTunnels
         #expect(!policy.shouldDrop(source: address, destination: address, interfaceName: "utun8",
                                   interfaceIndex: 22, trustedTunnels: current))
-        #expect(policy.shouldDrop(source: address, destination: address, interfaceName: express.name,
-                                 interfaceIndex: express.index, trustedTunnels: current))
+        #expect(policy.shouldDrop(source: address, destination: address, interfaceName: firstTunnel.name,
+                                 interfaceIndex: firstTunnel.index, trustedTunnels: current))
         #expect(policy.shouldDrop(source: address, destination: address, interfaceName: "utun8",
                                  interfaceIndex: 21, trustedTunnels: current))
     }
@@ -76,11 +76,33 @@ struct VPNDetectionTests {
     }
 
     @Test func onlyServiceRootInterfaceIsRead() {
-        let names = VPNDetector.associatedInterfaces(
-            ipv4: ["InterfaceName": "utun4", "IncludedRoutes": [["InterfaceName": "en8"]]],
-            ipv6: ["InterfaceName": "utun4", "ExcludedRoutes": [["InterfaceName": "en0"]]])
-        #expect(names == ["utun4"])
-        #expect(VPNDetector.associatedInterfaces(ipv4: ["IncludedRoutes": [["InterfaceName": "utun4"]]], ipv6: nil).isEmpty)
+        let interfaces = [firstTunnel, another, TunnelInterface(name: "en0", index: 4, addresses: ["192.168.1.5"])]
+        let tunnels = VPNDetector.associatedTunnels(
+            ipv4: ["InterfaceName": "utun4", "IncludedRoutes": [["InterfaceName": "utun5"]]],
+            ipv6: ["InterfaceName": "en0"], interfaces: interfaces)
+        #expect(tunnels == [firstTunnel])
+        #expect(VPNDetector.associatedTunnels(ipv4: ["IncludedRoutes": [["InterfaceName": "utun4"]]],
+                                              ipv6: nil, interfaces: interfaces).isEmpty)
+    }
+
+    @Test func tunnelMetadataMatchesLiveAddressesWhenPresent() {
+        let interfaces = [firstTunnel, another]
+        #expect(VPNDetector.associatedTunnels(ipv4: ["InterfaceName": "utun4", "Addresses": ["192.0.2.99"]],
+                                              ipv6: nil, interfaces: interfaces).isEmpty)
+        #expect(VPNDetector.associatedTunnels(ipv4: ["InterfaceName": "utun4", "Addresses": "192.0.2.10"],
+                                              ipv6: nil, interfaces: interfaces).isEmpty)
+        #expect(VPNDetector.associatedTunnels(ipv4: nil,
+            ipv6: ["InterfaceName": "utun4", "Addresses": ["2001:0db8:0100:0:0:0:0:10"]],
+            interfaces: interfaces) == [firstTunnel])
+        #expect(VPNDetector.associatedTunnels(ipv4: nil, ipv6: ["InterfaceName": "utun5"],
+                                              interfaces: interfaces).isEmpty)
+    }
+
+    @Test func nativeIPSecTunnelQualifiesWithoutProviderSpecificSettings() {
+        let tunnel = TunnelInterface(name: "ipsec0", index: 20, addresses: ["10.9.0.3"])
+        let tunnels = VPNDetector.associatedTunnels(ipv4: ["InterfaceName": "ipsec0", "Addresses": ["10.9.0.3"]],
+                                                     ipv6: nil, interfaces: [tunnel])
+        #expect(snapshot(tunnels: tunnels).trustedTunnels == [tunnel])
     }
 
     @Test func ordinaryPPPAndEthernetAreNotVPNs() {

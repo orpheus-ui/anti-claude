@@ -9,16 +9,16 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-353b35"></a>
 </p>
 
-> **Developer preview — no traffic blocking.** The download detects connected VPNs and previews the menu bar interface. It does not install a network filter, block Claude, or provide leak protection. The enforcement implementation is experimental source code and is not included in the preview app.
+> **Developer preview with a local blocking test.** With administrator approval, the preview can test blocking Anthropic’s published Claude IP ranges using macOS Packet Filter. The temporary test covers those endpoints. The experimental Network Extension is separate.
 
 ## Download
 
-No binary release is currently published. Build the Apple silicon preview locally using the commands below. The packaging script can produce a disk image, application ZIP, and SHA-256 checksums for local review.
+Download the Apple silicon preview from [GitHub Releases](https://github.com/orpheus-ui/anti-claude/releases). Both the disk image and application ZIP come with SHA-256 checksums. The same build is available from source.
 
 - **System:** Apple silicon Mac, macOS 14 or later.
 - **Distribution:** ad hoc signed; not Developer ID signed or notarized. macOS may prevent it from opening. Building from source is supported.
 - **Installation:** copy **AntiClaude-Preview.app** to Applications, then open it. Use its shield icon in the menu bar.
-- **Removal:** quit the preview and delete the app. The preview installs no system extension or login item.
+- **Removal:** if a blocking test is active, select **Stop test**. Then quit and delete the app.
 
 Intel downloads and a signed enforcement release are not currently available.
 
@@ -27,14 +27,14 @@ Intel downloads and a signed enforcement release are not currently available.
 - Automatically identifies connected macOS VPN services and displays their configured names.
 - Handles connection changes without exposing network interface names or IP addresses.
 - Uses a native popover anchored to the menu bar icon; clicking outside closes it.
-- Opens VPN details in a standard native menu without resizing the main panel.
-- Clearly separates VPN connectivity from protection status.
+- Shows configured VPNs and their connection status on a dedicated page in the menu bar panel.
+- Offers **Block now**, **Use current VPN**, and **Stop test** for the [local Packet Filter test](docs/DEVELOPMENT.md#local-blocking-test-without-developer-signing).
 - Shows **Start at login** as unavailable in the preview; the installed enforcement build supports it.
 - Offers an experimental [Claude Desktop launch timezone](docs/DESKTOP-TIMEZONE.md), including Canadian city presets. It requires a fresh launch through Anti-Claude and does not change the Mac timezone or geographical location.
 - Includes opt-in **Match with VPN** timezone estimation using the verified tunnel's public exit IP, independent of the VPN brand. Unverifiable or ambiguous VPN paths require a manual choice; compatibility with every provider is not yet established.
 - Checks public GitHub releases with optional automatic checks; updates are never installed automatically.
 
-VPN services must expose readable macOS service and interface metadata. Background virtual interfaces, browser proxies, and installed-but-disconnected VPN applications do not count as connected VPNs. Unrecognized VPNs remain unverified.
+Connect your VPN as usual and open Anti-Claude. There is no provider setup or adapter picker. Anti-Claude supports VPNs that macOS reports as connected services with a verifiable tunnel. If your VPN client offers a choice between a system VPN tunnel and a proxy-only mode, use the VPN tunnel. The menu shows when macOS reports a connection whose tunnel Anti-Claude could not verify. See [VPN troubleshooting](docs/DEVELOPMENT.md#vpn-troubleshooting).
 
 ## Enforcement development
 

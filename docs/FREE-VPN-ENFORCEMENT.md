@@ -1,0 +1,19 @@
+# Free options for VPN-only Claude access
+
+## Keep using Claude on the Mac
+
+macOS Packet Filter (PF) can block packets to and from Anthropic's published inbound ranges except on a verified VPN interface. The same rules apply to the Desktop app, the browser, and the native CLI because they match addresses. The published ranges are `160.79.104.0/23`, `153.61.224.0/22`, and `2607:6bc0::/48`. [Anthropic IP address documentation](https://platform.claude.com/docs/en/api/ip-addresses#inbound-ip-addresses)
+
+The ranges cover the main Claude API, Console, and claude.ai endpoints. The browser and Desktop can also reach CDN origins, hosted artifacts, sign-in checks, and other third parties. The CLI can reach plugin registries, gateways, and alternate providers. Blocking shared services by IP could also break unrelated apps. [Claude network requirements](https://code.claude.com/docs/en/network-config#network-access-requirements)
+
+The repository's [deny sample](../Configuration/Research/PF-Core-Deny.pf) blocks the published ranges on every interface. The [rule generator](../Sources/GuardCore/CoreFirewallPolicy.swift) can add explicit tunnel passes that create no PF states. Syntax checks do not exercise the kernel. Before using this on a Mac, inspect the active ruleset and its anchor order, remove only existing states for the covered ranges, and test a deliberate disconnect and reconnect with live traffic. A production controller would also have to remove VPN exceptions on interface changes and verify that they remain in effect. [Apple guidance on PF](https://developer.apple.com/documentation/technotes/tn3165-packet-filter-is-not-api)
+
+LuLu can block outgoing connections by process or endpoint. It has no rule condition for the outgoing interface, so a rule for Claude remains in effect over the VPN. A free per-app routing client such as unbraid with Proton VPN Free can keep VPN-assigned apps offline while their tunnels reconnect. Unbraid documents that its protection ends when unbraid itself disconnects. [LuLu rules](https://objective-see.org/products/lulu.html) · [unbraid kill switch](https://unbraid.app/guides/mac/#kill-switch) · [supported providers](https://unbraid.app/providers/)
+
+## Cover every connection from all three clients
+
+Use the free UTM download on Apple silicon and run Claude Desktop, the Claude browser session, and Claude Code in a dedicated macOS guest. Give the guest one **Host Only** adapter. This mode is available on macOS 26 and later and has no internet access. [UTM installation](https://docs.getutm.app/installation/macos/) · [macOS guests](https://docs.getutm.app/guest-support/macos/) · [UTM network modes](https://docs.getutm.app/settings-apple/devices/network/)
+
+Use a small Linux guest as the VPN gateway. Give it an adapter on the same host-only network and a second adapter for the uplink. Connect WireGuard on the gateway using a configuration from Proton VPN Free or a VPN you already use. Make the Linux guest the macOS guest's only default gateway and use the tunnel's DNS server. Configure the gateway firewall to drop forwarded traffic by default, allow the guest's outbound traffic only through WireGuard, and allow replies back over the host-only adapter. Apply the same rule to IPv6 or block IPv6 forwarding. Load the firewall before enabling forwarding and keep it in place when WireGuard stops. [Proton WireGuard configuration](https://protonvpn.com/support/wireguard-configurations)
+
+Before signing in to Claude, disconnect WireGuard and confirm that the macOS guest loses internet access and a browser on the host still works. After connecting, verify the guest's exit through the VPN. Test a second disconnect with existing and fresh connections, including IPv6 and DNS, and repeat after gateway and guest reboots. This setup still needs local configuration and live verification.

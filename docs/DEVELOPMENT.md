@@ -2,14 +2,14 @@
 
 A small, open-source macOS menu bar app that automatically detects connected VPNs and requires Claude Desktop and browser connections to use one. Includes a browser companion that displays a local warning page when Claude is blocked.
 
-**The downloadable preview does not enforce network rules. The enforcement extension requires Apple signing, provisioning, user approval, and system integration testing before distribution.**
+**The preview can run a temporary test of Anthropic’s published IP ranges.** The separate enforcement extension requires Apple signing, provisioning, user approval, and system integration testing before distribution.
 
 ## Current behavior
 
-- **Any connected macOS VPN is accepted automatically.** There is no adapter picker or manual reconnect configuration. The app displays the service's name, such as **Example VPN · Connected**.
-- Detection uses public SystemConfiguration APIs: a configured VPN service must report connected, publish its current interface, and have a usable address on that interface. Background adapters with only link-local addresses do not qualify. Browser/system proxies and installed-but-disconnected VPN apps do not qualify.
+- **VPN detection is provider-independent.** Connect through your usual client. The app displays the macOS service name and follows reconnections automatically.
+- Detection uses public SystemConfiguration APIs. An enabled VPN service in the active macOS network location must report connected and identify a live tunnel with a usable address. If macOS supplies addresses for the service, at least one must match the interface for the same IP family. Background adapters with only link-local addresses do not qualify. Browser and system proxies do not qualify.
 - The filter refreshes connection status every half second and accepts each connected service's current interface/index. Reconnection and multiple connected VPNs are handled without changing saved configuration. Detection older than two seconds is discarded by the filter.
-- No connected VPN, unavailable detection, or incomplete filter readiness: guarded connections are dropped. A VPN with no readable macOS service/interface association remains unverified and blocked. Legacy VPN tools that do not register a service need additional provider support; this is not a claim to detect every VPN implementation.
+- The enforcement build drops guarded connections when it cannot verify a tunnel or both filters are still starting. VPN and proxy clients that do not expose a readable macOS service and tunnel remain unverified.
 - Provider names come from macOS service metadata. No guesses from installed app names, public-IP lookups, traffic probes, or undocumented VPN status values are used. This identifies the local service; it is not cryptographic verification of the remote VPN provider.
 - Claude Desktop and its helpers are recognized by signing identifier. Known Claude/Anthropic domains are guarded when the OS supplies hostname metadata.
 - Browser and unattributed flows are guarded when the destination matches a Claude hostname or bundled core IP range. Missing hostnames and reused connections still limit coverage for destinations outside those ranges.
@@ -17,6 +17,15 @@ A small, open-source macOS menu bar app that automatically detects connected VPN
 - The packet provider checks the actual ingress/egress interface for learned guarded addresses in both directions. Closing the menu bar app leaves the system extension running.
 - The browser companion redirects Claude main-frame navigation to its bundled warning page. It reads live filter readiness through a read-only native messaging helper. No TLS interception or root certificate is involved.
 
+## VPN troubleshooting
+
+Use the VPN client's system VPN or tunnel mode if it offers one. Confirm that macOS shows the VPN connected. If Anti-Claude shows **Tunnel could not be verified**, run the detector from the repository while the issue is happening:
+
+```sh
+swift run VPNDiagnostic
+```
+
+The diagnostic uses the same detector as the app. Its output includes configured service names, connection states, and whether each tunnel was verified. It omits IP addresses, interface names, and service IDs. Review the names before sharing the output in a bug report, and include the macOS version, VPN app version, protocol or mode, and whether split tunneling is enabled.
 
 ## Build and check
 
@@ -33,7 +42,13 @@ zsh Scripts/build-preview.sh
 open build/AntiClaude-Preview.app
 ```
 
-The preview shows live VPN detection but cannot activate protection or change login startup. Its **PREVIEW** badge and **no traffic blocking** message remain visible even when a VPN is connected. Installed builds require a live filter response before showing protected/blocked status. A missing response stops showing “Checking” after three seconds and becomes “Protection needs attention.” You can open `BrowserExtension/blocked.html` directly to inspect the warning page's layout; live browser status requires loading it as an extension.
+The preview shows live VPN detection and offers the local Packet Filter test below. It cannot activate the Network Extension or set login startup. Installed enforcement builds require a live filter response before showing protected or blocked status.
+
+## Local blocking test without developer signing
+
+Open the shield menu and select **Block now** to block Anthropic’s published endpoint ranges, including when the VPN is connected. Keep your VPN on if you want unrelated traffic to keep using it. Select **Use current VPN** to permit those addresses only over the currently verified tunnel interfaces and local tunnel addresses. macOS requests administrator approval for each change.
+
+Try a fresh Claude connection in the Desktop app, browser, or CLI. **Block now** targets the main service addresses. CDN, sign-in, plugin, proxy, and other auxiliary destinations can use other addresses. On VPN reconnect, select **Use current VPN** again to refresh the exception. **Stop test** removes this app’s rules and releases its PF enable reference. The test leaves no login item or persistent rules and ends when the Mac reboots.
 
 ## Install a signed development build
 
@@ -97,7 +112,7 @@ Unit tests cannot establish the behavior of Apple's filtering stack. Validate a 
 
 - VPN disconnected: new Claude Desktop/browser connections fail, and the companion shows the warning page.
 - VPN connected: the correct provider name appears automatically; desktop chat, file uploads, web chat, and retries work through its interface; unrelated apps still work.
-- VPN split tunneling excludes Claude/browser: access stays blocked even though ExpressVPN reports connected.
+- VPN split tunneling excludes Claude Desktop, its browser, or the CLI: the excluded client stays blocked even though its VPN service reports connected.
 - Drop VPN during an active stream/upload: no guarded traffic falls back to Wi-Fi/Ethernet. Check TCP, UDP/QUIC, IPv4, and IPv6 independently.
 - Sleep/wake, Wi-Fi↔Ethernet, reconnect with changed addresses, reused interface names, and app/extension crashes stay safe.
 - Confirm both providers share a process and the packet callback observes tunneled packets on the expected interface. Verify ordering of new-flow callbacks and the first outgoing packet, including TCP SYN packets.

@@ -4,7 +4,7 @@ The optional **Desktop timezone** setting requests a timezone for a fresh Claude
 
 ## Use
 
-1. Choose **Match with VPN**, **Use Mac timezone**, or a manual timezone from the menu bar panel. Canada presets include Toronto, Vancouver, Edmonton, Winnipeg, Regina, Halifax, and St. John's. Other IANA timezones are available in the regional menus.
+1. Open **Desktop timezone** in the menu bar panel. Choose **Match with VPN** or **Use Mac timezone**, browse a region such as **Canada**, or search for a city or IANA timezone.
 2. Fully quit Claude Desktop. An already-running process cannot receive a new launch environment.
 3. Connect a VPN with active traffic protection, then choose **Open Claude** in Anti-Claude. The preview does not offer protected launch.
 

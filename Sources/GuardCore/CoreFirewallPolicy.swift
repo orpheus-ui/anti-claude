@@ -11,12 +11,7 @@ public struct CoreFirewallPolicy: Sendable {
     /// Never accept a tunnel list or ranges directly from an unprivileged client.
     public init(verifiedTunnels: [TunnelInterface], ranges: ClaudeIPRanges = .bundled) throws {
         guard verifiedTunnels.allSatisfy({ tunnel in
-            let name = tunnel.name
-            let prefix = ["utun", "tun", "ppp"].first { name.hasPrefix($0) }
-            guard let prefix else { return false }
-            let suffix = name.dropFirst(prefix.count)
-            return !suffix.isEmpty && suffix.utf8.allSatisfy { (48...57).contains($0) }
-                && name.utf8.count < 16 && tunnel.index != 0 && tunnel.hasUsableAddress
+            tunnel.isTunnel && tunnel.index != 0 && tunnel.hasUsableAddress
         }) else { throw PolicyError.invalidTunnel }
 
         var lines = [
@@ -26,11 +21,15 @@ public struct CoreFirewallPolicy: Sendable {
         for (family, table, isIPv6) in [("inet", "ac_core_v4", false), ("inet6", "ac_core_v6", true)] {
             let cidrs = ranges.networks.filter { $0.isIPv6 == isIPv6 }.map(\.notation).joined(separator: ", ")
             lines.append("table <\(table)> persist { \(cidrs) }")
-            for name in Set(verifiedTunnels.map(\.name)).sorted() {
+            for tunnel in Set(verifiedTunnels).sorted(by: { $0.id < $1.id }) {
+                let addresses = Set(tunnel.usableAddresses.filter { ($0.bytes.count == 16) == isIPv6 }
+                    .compactMap(IPNetwork.literal)).sorted()
+                guard !addresses.isEmpty else { continue }
+                let local = "{ \(addresses.joined(separator: ", ")) }"
                 // Floating PF states could let a formerly tunneled flow bypass
                 // later off-tunnel rules. These allows deliberately create none.
-                lines.append("pass quick on \(name) \(family) from any to <\(table)> no state")
-                lines.append("pass quick on \(name) \(family) from <\(table)> to any no state")
+                lines.append("pass quick on \(tunnel.name) \(family) from \(local) to <\(table)> no state")
+                lines.append("pass quick on \(tunnel.name) \(family) from <\(table)> to \(local) no state")
             }
             lines.append("block drop quick \(family) from any to <\(table)> label \"ac-core-dst-\(isIPv6 ? "v6" : "v4")\"")
             lines.append("block drop quick \(family) from <\(table)> to any label \"ac-core-src-\(isIPv6 ? "v6" : "v4")\"")

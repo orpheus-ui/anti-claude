@@ -2,16 +2,18 @@
 
 All notable changes are documented here. Preview releases are not production security tools.
 
-## Unreleased
+## 0.2.0-preview.2 - 2026-12-16
 
 - Add an experimental Claude Desktop timezone selector with Canadian presets and other IANA regions, applied only to a fresh launch through the app.
 - Add opt-in **Match with VPN** using provider-independent, strictly VPN-bound IP geolocation with explicit service disclosure, IPv4/IPv6 interface checks, and no silent timezone or direct-network fallback.
 - Add a Desktop launch action gated on a verified VPN and active traffic protection.
 - Check Anthropic's public IPv4 and IPv6 ranges over a verified VPN and retain the last valid data if the check fails.
-- Scope the experimental filter to identifiable Claude traffic and add a syntax-checked PF policy prototype for core Claude destinations.
+- Add a local Packet Filter test for Anthropic’s published IP ranges, with controls to block, allow the current VPN, or stop the test.
+- Make the timezone browser searchable and keep the menu bar panel the same size across pages.
+- Scope the experimental Network Extension to identifiable Claude traffic, including the native Claude Code CLI.
 - Check public GitHub releases with optional automatic checks and a link to a validated release page.
 - Document mitmproxy's encrypted passthrough experiment and the reasons it is insufficient as a standalone enforcement backend.
-- Network blocking remains unavailable in the preview. No security release is published from these experiments.
+- Packet Filter coverage is limited to published ranges. Refresh the tunnel exception after a VPN reconnect.
 
 ## 0.2.0-preview.1 (unpublished) - 2026-12-12
 

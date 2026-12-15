@@ -13,11 +13,12 @@ public struct TunnelInterface: Codable, Hashable, Identifiable, Sendable {
         self.addresses = addresses.sorted()
     }
 
-    public var isTunnel: Bool { name.hasPrefix("utun") || name.hasPrefix("tun") || name.hasPrefix("ppp") }
+    public var isTunnel: Bool { Self.isTunnelName(name) }
+    public var hasUsableAddress: Bool { !usableAddresses.isEmpty }
 
-    public var hasUsableAddress: Bool {
-        addresses.contains { text in
-            guard let address = GuardIPAddress(text: text), !address.isLoopback else { return false }
+    var usableAddresses: [GuardIPAddress] {
+        addresses.compactMap(GuardIPAddress.init(text:)).filter { address in
+            guard !address.isLoopback else { return false }
             let bytes = address.bytes
             if bytes.count == 4 {
                 return bytes[0] != 0 && !(bytes[0] == 169 && bytes[1] == 254) && bytes[0] < 224
@@ -25,6 +26,13 @@ public struct TunnelInterface: Codable, Hashable, Identifiable, Sendable {
             return bytes.contains(where: { $0 != 0 }) && bytes[0] != 255
                 && !(bytes[0] == 0xfe && bytes[1] & 0xc0 == 0x80)
         }
+    }
+
+    private static func isTunnelName(_ name: String) -> Bool {
+        guard name.utf8.count < IFNAMSIZ,
+              let prefix = ["utun", "tun", "ppp", "ipsec"].first(where: { name.hasPrefix($0) }) else { return false }
+        let unit = name.utf8.dropFirst(prefix.utf8.count)
+        return !unit.isEmpty && unit.allSatisfy { (48...57).contains($0) }
     }
 
     public func isPresent(in interfaces: [TunnelInterface]) -> Bool {
@@ -41,7 +49,7 @@ public struct TunnelInterface: Codable, Hashable, Identifiable, Sendable {
             defer { cursor = item.pointee.ifa_next }
             let info = item.pointee
             let name = String(cString: info.ifa_name)
-            guard name.hasPrefix("utun") || name.hasPrefix("tun") || name.hasPrefix("ppp"),
+            guard isTunnelName(name),
                   info.ifa_flags & UInt32(IFF_UP) != 0,
                   let address = info.ifa_addr,
                   address.pointee.sa_family == UInt8(AF_INET) || address.pointee.sa_family == UInt8(AF_INET6)

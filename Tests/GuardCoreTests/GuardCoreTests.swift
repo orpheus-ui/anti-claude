@@ -31,6 +31,19 @@ struct GuardCoreTests {
         #expect(policy.scope(of: .init(signingIdentifier: "com.apple.Safari", hostname: "claude.ai")) == .claude)
     }
 
+    @Test func testNativeClaudeCLIAttribution() {
+        let cli = "com.anthropic.claude-code"
+        let terminal = "com.apple.Terminal"
+        for (app, process) in [(terminal, cli), (cli, terminal), (nil, cli), (cli, nil)] as [(String?, String?)] {
+            #expect(policy.scope(of: .init(signingIdentifier: app, hostname: nil,
+                                          processSigningIdentifier: process)) == .claude)
+        }
+        for process in ["org.example.tool", "com.anthropic.claude-code-lookalike"] {
+            #expect(policy.scope(of: .init(signingIdentifier: terminal, hostname: nil,
+                                          processSigningIdentifier: process)) == .unrelated)
+        }
+    }
+
     @Test func testCoreIPv4AndIPv6DestinationsAreGuardedWithoutProcessOrHostname() {
         for address in ["160.79.104.1", "153.61.227.255", "2607:6bc0::1"] {
             #expect(policy.scope(of: .init(signingIdentifier: nil, hostname: nil,
