@@ -24,6 +24,18 @@ struct ReleaseUpdatesTests {
         #expect(try ReleaseFeed.newerRelease(in: data, than: current)?.version == ReleaseVersion("0.3.0"))
     }
 
+    @Test func installedPrereleaseFindsTheRenamedStableRelease() throws {
+        let installed = try #require(ReleaseVersion("0.2.0-preview.2"))
+        let data = try JSONSerialization.data(withJSONObject: [
+            entry("v0.2.0-preview.2", prerelease: true), entry("v0.2.0")
+        ])
+        let update = try ReleaseFeed.newerRelease(in: data, than: installed)
+        let notice = try #require(update)
+        #expect(notice.version == ReleaseVersion("0.2.0"))
+        #expect(notice.pageURL.lastPathComponent == "v0.2.0")
+        #expect(try ReleaseFeed.newerRelease(in: data, than: notice.version) == nil)
+    }
+
     @Test(arguments: [
         "https://evil.invalid/orpheus-ui/anti-claude/releases/tag/v0.3.0",
         "https://example@github.com/orpheus-ui/anti-claude/releases/tag/v0.3.0",

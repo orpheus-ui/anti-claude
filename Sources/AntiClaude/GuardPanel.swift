@@ -42,11 +42,14 @@ struct GuardPanel: View {
         } message: {
             Text("Cloudflare DNS and ipapi.is receive your VPN’s public IP to estimate its timezone. Checks run when your VPN changes or when you open Claude. Choose a manual timezone to turn matching off.")
         }
-        .alert("Disable network protection?", isPresented: $model.showDisableConfirmation) {
-            Button("Keep protection", role: .cancel) {}
-            Button("Disable", role: .destructive, action: model.disable)
+        .alert("Turn off the firewall?", isPresented: $model.showDisableConfirmation) {
+            Button("Keep on", role: .cancel) {}
+            Button("Turn off", role: .destructive) {
+                if model.usesPacketFilter { model.setPacketFirewallMode(.stop) }
+                else { model.disable() }
+            }
         } message: {
-            Text("Claude could connect directly without a VPN. The browser companion may still show its warning page.")
+            Text("Claude could connect directly without a VPN.")
         }
     }
 
@@ -75,95 +78,128 @@ struct GuardPanel: View {
     }
 
     private var overviewContent: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 7) {
-                Label(model.headline, systemImage: statusSymbol)
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                    .symbolRenderingMode(.hierarchical)
-                Text(model.detail)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(13)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(statusTint.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12).strokeBorder(statusTint.opacity(0.17))
-            }
-            .accessibilityElement(children: .combine)
-
-            protectionAction
-
-            VStack(spacing: 0) {
-                Button { page = .connections } label: {
-                    PanelRow(title: "VPN connection", subtitle: model.vpnName,
-                             symbol: "network", value: model.vpnStatus)
-                }
-                .buttonStyle(PanelRowStyle())
-                Divider().padding(.horizontal, 10)
-                Button { page = .timeZone } label: {
-                    PanelRow(title: "Desktop timezone", subtitle: model.desktopTimeZoneSelectionLabel,
-                             symbol: "clock")
-                }
-                .buttonStyle(PanelRowStyle())
-                .disabled(model.isLaunchingClaude)
-            }
-            .padding(3)
-            .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
-
-            VStack(alignment: .leading, spacing: 8) {
-                if !model.isPreview {
-                    Button(model.isLaunchingClaude ? "Opening…" : "Open Claude Desktop", action: model.openClaudeDesktop)
-                        .disabled(model.isLaunchingClaude || model.matchingVPNTimeZone || model.claudeIsRunning || !model.canAccess)
-                }
-                if model.matchesVPNTimeZone {
-                    Button("Refresh VPN timezone", action: model.refreshVPNTimeZone)
-                        .disabled(model.matchingVPNTimeZone || model.isLaunchingClaude || !model.hasConnectedVPN)
-                }
-                Text(model.desktopTimeZoneCaption)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
+        VStack(alignment: .leading, spacing: 12) {
+            vpnCard
+            firewallCard
+            timezoneCard
             if let message = model.message {
                 Text(message).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
             }
         }
     }
 
-    @ViewBuilder private var protectionAction: some View {
-        if model.isPreview {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Button("Block now") { model.runFirewallTest(.block) }
-                        .buttonStyle(.borderedProminent)
-                    Button("Use current VPN") { model.runFirewallTest(.currentVPN) }
-                        .disabled(!model.hasConnectedVPN)
-                    Spacer()
-                    Button("Stop test") { model.runFirewallTest(.stop) }
+    private var vpnCard: some View {
+        Button { page = .connections } label: {
+            HStack(spacing: 12) {
+                Image(systemName: model.hasConnectedVPN ? "network" : "network.slash")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(model.hasConnectedVPN ? Color.green : .secondary)
+                    .frame(width: 40, height: 40)
+                    .background((model.hasConnectedVPN ? Color.green : .secondary).opacity(0.13),
+                                in: RoundedRectangle(cornerRadius: 11))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(model.vpnStatus)
+                        .font(.system(size: 19, weight: .semibold, design: .rounded))
+                    Text(model.vpnSubtitle)
+                        .font(.callout).foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                .controlSize(.small)
-                .disabled(model.firewallTestBusy)
-                if model.firewallTestBusy {
-                    Text("Waiting for administrator approval or updating rules…")
-                        .font(.caption).foregroundStyle(.secondary)
-                } else if let status = model.firewallTestStatus {
-                    Text(status).font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PanelRowStyle())
+        .background(
+            (model.hasConnectedVPN ? Color.green : Color.primary).opacity(model.hasConnectedVPN ? 0.08 : 0.045),
+            in: RoundedRectangle(cornerRadius: 12)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder((model.hasConnectedVPN ? Color.green : Color.primary).opacity(0.14))
+                .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Shows configured VPN connections")
+    }
+
+    private var firewallCard: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 7) {
+                Label("Claude firewall", systemImage: "shield")
+                    .font(.callout.weight(.semibold))
+                Spacer(minLength: 4)
+                Label(model.headline, systemImage: statusSymbol)
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(statusTint.opacity(0.13), in: Capsule())
+                    .accessibilityLabel("Firewall status, \(model.headline)")
+            }
+            Text(model.packetFirewallError ?? model.detail)
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            protectionAction
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var timezoneCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { page = .timeZone } label: {
+                PanelRow(title: "Desktop timezone", subtitle: model.desktopTimeZoneSelectionLabel, symbol: "clock")
+            }
+            .buttonStyle(PanelRowStyle())
+            .disabled(model.isLaunchingClaude)
+            if !model.usesPacketFilter {
+                Button(model.isLaunchingClaude ? "Opening…" : "Open Claude Desktop", action: model.openClaudeDesktop)
+                    .disabled(model.isLaunchingClaude || model.matchingVPNTimeZone || model.claudeIsRunning || !model.canAccess)
+            }
+            if model.matchesVPNTimeZone {
+                Button("Refresh VPN timezone", action: model.refreshVPNTimeZone)
+                    .disabled(model.matchingVPNTimeZone || model.isLaunchingClaude || !model.hasConnectedVPN)
+            }
+            if !model.usesPacketFilter || model.matchesVPNTimeZone || model.timeZoneMessage != nil {
+                Text(model.desktopTimeZoneCaption)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder private var protectionAction: some View {
+        if model.usesPacketFilter {
+            HStack(spacing: 8) {
+                if model.packetFirewallBusy {
+                    ProgressView().controlSize(.small)
+                } else if model.packetFirewallState == .off {
+                    Button("Enable firewall") { model.setPacketFirewallMode(.automatic) }
+                        .buttonStyle(.borderedProminent)
+                } else {
+                    if model.packetFirewallState == .needsAttention {
+                        Button("Retry") { model.setPacketFirewallMode(.automatic) }
+                            .buttonStyle(.borderedProminent)
+                    }
+                    Button("Turn off…") { model.showDisableConfirmation = true }
+                        .buttonStyle(.bordered)
+                }
+                Spacer(minLength: 0)
+            }
+            .controlSize(.small)
+            .disabled(model.firewallLoginBusy)
         } else if model.protectionState == .needsAttention || model.protectionState == .settingUp {
             Button("Open System Settings", action: model.openSystemSettings)
-        } else if !model.isPreview && !model.isEnabled {
-            Button(action: model.install) {
-                Text("Enable protection").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.orange)
-            .controlSize(.large)
-            .disabled(model.isBusy)
+        } else if !model.isEnabled {
+            Button("Enable firewall", action: model.install)
+                .buttonStyle(.borderedProminent)
+                .disabled(model.isBusy)
         }
     }
 
@@ -212,27 +248,41 @@ struct GuardPanel: View {
             }
         }
         .controlSize(.small)
+        .onAppear(perform: model.refreshFirewallLogin)
     }
 
     private var settingsContent: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Toggle("Start at login", isOn: Binding(get: { model.startsAtLogin }, set: model.setLogin))
-                .disabled(model.isPreview || model.isBusy)
-            if model.isPreview {
-                Text("Start at login is available in the enforcement build.").font(.caption).foregroundStyle(.secondary)
+            if model.usesPacketFilter {
+                Toggle("Start firewall at login",
+                       isOn: Binding(get: { model.startsFirewallAtLogin }, set: model.setFirewallLogin))
+                    .toggleStyle(.switch)
+                    .disabled(model.firewallLoginBusy || model.packetFirewallBusy || model.firewallLoginBelongsToAnotherAccount)
+                Text(firewallLoginDescription)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Toggle("Start at login", isOn: Binding(get: { model.startsAtLogin }, set: model.setLogin))
+                    .disabled(model.isBusy)
             }
             Divider()
             Toggle("Automatic app update checks", isOn: Binding(get: { model.automaticUpdates }, set: model.setAutomaticUpdates))
-            HStack(spacing: 10) {
-                Text(model.updateMessage).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-                if model.availableUpdate != nil {
-                    Button("View release", action: model.openAvailableUpdate)
-                } else {
-                    Button(model.checkingUpdates ? "Checking…" : "Check now", action: model.checkForUpdates)
-                        .disabled(model.checkingUpdates)
+            if model.supportsInAppUpdates {
+                Button("Check for Updates…", action: model.checkForUpdates)
+                    .disabled(!model.canCheckForUpdates)
+            } else {
+                HStack(spacing: 10) {
+                    Text(model.updateMessage).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                    if model.availableUpdate != nil {
+                        Button("View release", action: model.openAvailableUpdate)
+                    } else {
+                        Button(model.checkingUpdates ? "Checking…" : "Check now", action: model.checkForUpdates)
+                            .disabled(model.checkingUpdates)
+                    }
                 }
+                .font(.caption)
             }
-            .font(.caption)
             Divider()
             Toggle("Automatic Claude IP source checks", isOn: Binding(get: { model.coreRanges.automatic }, set: model.coreRanges.setAutomatic))
             HStack(spacing: 10) {
@@ -244,9 +294,18 @@ struct GuardPanel: View {
         }
     }
 
+    private var firewallLoginDescription: String {
+        if model.firewallLoginBusy { return "Waiting for administrator approval…" }
+        if let error = model.firewallLoginError { return error }
+        if model.firewallLoginBelongsToAnotherAccount {
+            return "Firewall startup is enabled for another account on this Mac."
+        }
+        if model.startsFirewallAtLogin { return "The firewall starts when you sign in to this Mac." }
+        return "Starts the firewall now and whenever you sign in. Administrator approval is required."
+    }
+
     private var statusSymbol: String {
         switch model.protectionState {
-        case .preview: return "eye"
         case .off: return "shield"
         case .settingUp, .checking: return "clock"
         case .needsAttention: return "exclamationmark.triangle"
@@ -257,7 +316,7 @@ struct GuardPanel: View {
 
     private var statusTint: Color {
         switch model.protectionState {
-        case .preview, .needsAttention, .blocked: return .orange
+        case .needsAttention, .blocked: return .orange
         case .ready: return .green
         case .off, .settingUp, .checking: return .secondary
         }

@@ -1,10 +1,10 @@
 # Privacy
 
-## Preview application
+## Menu bar application
 
-The preview reads macOS VPN service names, connection states, and interface associations locally. It keeps that service metadata in process memory and does not inspect conversations or collect analytics.
+Anti-Claude reads macOS VPN service names, connection states, and interface associations locally. It keeps that service metadata in process memory and does not inspect conversations or collect analytics.
 
-The optional local blocking test changes a dedicated macOS Packet Filter ruleset after administrator approval. The rules match public destination ranges and the current VPN interface and addresses. macOS retains the rules and a local enable reference until the test is stopped or the Mac reboots. The test sends no data to a project server.
+The Claude firewall changes a dedicated macOS Packet Filter ruleset after administrator approval. A local helper reads VPN interface and address changes from macOS and updates the rules. The helper exposes a local status containing the mode, phase, and system uptime. Turning off the firewall or restarting the Mac clears the rules and stops the helper. The helper makes no network requests. The optional startup service stores the opted-in macOS account’s numeric user ID locally and observes console sign-in changes. Disabling startup removes the service, its installed helper, and the saved account identifier.
 
 ## Desktop launch preference
 
@@ -16,7 +16,7 @@ The optional Desktop timezone selection is stored in local application preferenc
 
 Optional automatic IP source checks use a verified VPN interface for Cloudflare DNS and the official Anthropic IP range document. These services receive the VPN exit IP and normal connection metadata. The app caches public IP ranges and the time of the last successful check locally. Toggle these checks in **Settings**.
 
-Automatic update checks contact GitHub's public releases API at launch and every six hours. **Settings** offers a toggle and a manual check. GitHub receives normal connection metadata, including the request's public IP and a user agent containing the application release version. The request contains no VPN service names, local paths, Desktop timezone preference, credentials, or conversations. No update is downloaded or installed automatically.
+Release builds check a signed update feed on GitHub. **Settings** offers a toggle for scheduled checks and a manual check. When you choose to install an update, the app downloads the signed ZIP from GitHub, verifies it, installs it, and relaunches. Source builds check the public releases API instead. GitHub receives normal connection metadata including the public IP address and a user agent containing the app version. Update requests carry no VPN service names, local paths, Desktop timezone preferences, credentials, or conversations.
 
 ## Experimental enforcement build
 

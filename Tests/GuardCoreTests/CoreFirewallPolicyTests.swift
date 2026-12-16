@@ -3,6 +3,26 @@ import Testing
 @testable import GuardCore
 
 struct CoreFirewallPolicyTests {
+    @Test func followingVPNRevokesAndReplacesTunnelExceptions() throws {
+        let first = TunnelInterface(name: "utun2", index: 12, addresses: ["10.8.0.2"])
+        let second = TunnelInterface(name: "utun5", index: 22, addresses: ["10.9.0.3"])
+        func snapshot(_ tunnel: TunnelInterface, _ state: VPNConnectionState) -> VPNDetectionSnapshot {
+            VPNDetectionSnapshot(services: [VPNService(id: "vpn", name: "Test VPN", state: state, tunnels: [tunnel])],
+                                 isAvailable: true)
+        }
+
+        let mode = PacketFirewallMode.automatic
+        let before = try CoreFirewallPolicy(verifiedTunnels: mode.permittedTunnels(in: snapshot(first, .connected))).rules
+        let during = try CoreFirewallPolicy(verifiedTunnels: mode.permittedTunnels(in: snapshot(first, .disconnecting))).rules
+        let after = try CoreFirewallPolicy(verifiedTunnels: mode.permittedTunnels(in: snapshot(second, .connected))).rules
+        #expect(before.contains("pass quick on utun2"))
+        #expect(!during.contains("pass quick"))
+        #expect(during.contains("ac-core-dst-v4"))
+        #expect(after.contains("pass quick on utun5"))
+        #expect(!after.contains("utun2"))
+        #expect(PacketFirewallMode.block.permittedTunnels(in: snapshot(second, .connected)).isEmpty)
+    }
+
     @Test func disconnectedPolicyHasNoPassOrDeviceWideBlock() throws {
         let rules = try CoreFirewallPolicy(verifiedTunnels: []).rules
         #expect(!rules.contains("pass "))

@@ -128,9 +128,9 @@ struct VPNDetectionTests {
 }
 
 struct ProtectionStateTests {
-    private func state(preview: Bool = false, enabled: Bool = true, checking: Bool = false,
+    private func state(enabled: Bool = true, checking: Bool = false,
                        health: ProviderHealth? = nil, fresh: Bool = true, matches: Bool = true) -> ProtectionState {
-        .resolve(isPreview: preview, isEnabled: enabled, isSettingUp: false, isInitialCheck: checking,
+        .resolve(isEnabled: enabled, isSettingUp: false, isInitialCheck: checking,
                  health: health, healthIsFresh: fresh, configurationMatches: matches)
     }
 
@@ -140,8 +140,11 @@ struct ProtectionStateTests {
                   tunnels: [.init(name: "utun4", index: 18, addresses: ["10.8.0.2"])])] : [], isAvailable: available))
     }
 
-    @Test func previewNeverClaimsProtectionEvenIfAnotherFilterIsEnabled() {
-        #expect(state(preview: true, health: health()) == .preview)
+    @Test func packetFirewallLabelRequiresFreshStatusAndAVerifiedTunnel() {
+        let status = PacketFirewallStatus(mode: .automatic, phase: .vpnOnly, updatedAt: 20)
+        #expect(status.protectionState(hasVerifiedVPN: true, uptime: 21) == .ready)
+        #expect(status.protectionState(hasVerifiedVPN: false, uptime: 21) == .checking)
+        #expect(status.protectionState(hasVerifiedVPN: true, uptime: 30) == .needsAttention)
     }
 
     @Test func absentHealthTransitionsFromCheckingToAttention() {

@@ -1,8 +1,12 @@
 import AppKit
 import Combine
+import Darwin
 import NetworkExtension
 import ServiceManagement
 import SystemExtensions
+#if canImport(Sparkle)
+import Sparkle
+#endif
 #if SWIFT_PACKAGE
 import GuardCore
 #endif
@@ -33,13 +37,16 @@ import GuardCore
     @Published private(set) var matchedVPNTimeZone: DesktopTimeZone?
     @Published private(set) var timeZoneMessage: String?
     @Published var showVPNTimeZoneConsent = false
-    @Published private(set) var firewallTestStatus: String?
-    @Published private(set) var firewallTestBusy = false
-    private var testedTunnels: [TunnelInterface] = []
+    @Published private(set) var packetFirewallState = ProtectionState.off
+    @Published private(set) var packetFirewallError: String?
+    @Published private(set) var packetFirewallBusy = false
+    @Published private(set) var firewallLoginAccount = PacketFirewallLogin.configuredUserID()
+    @Published private(set) var firewallLoginBusy = false
+    @Published private(set) var firewallLoginError: String?
     private var vpnTimeZoneTask: Task<Void, Never>?
     private var vpnTimeZoneGeneration = UUID()
 
-    let isPreview: Bool
+    let usesPacketFilter: Bool
     private var applied = GuardConfiguration()
     private var lastHealth = Date.distantPast
     private var firstHealthCheck = Date.distantPast
@@ -50,30 +57,45 @@ import GuardCore
     private var pendingHealthRequest: UUID?
     private var requestStarted = Date.distantPast
     private var updateTimer: Timer?
+    #if canImport(Sparkle)
+    private var updaterController: SPUStandardUpdaterController?
+    private var updaterObserver: AnyCancellable?
+    #endif
+    @Published private(set) var canCheckForUpdates = true
+    var supportsInAppUpdates: Bool {
+        #if canImport(Sparkle)
+        return updaterController != nil
+        #else
+        return false
+        #endif
+    }
     let releaseVersion = ReleaseVersion(Bundle.main.object(forInfoDictionaryKey: "GuardReleaseVersion") as? String
-        ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0-preview.2")!
+        ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.1")!
 
     var protectionState: ProtectionState {
         protectionState(at: currentTime)
     }
 
     private func protectionState(at time: Date) -> ProtectionState {
-        .resolve(isPreview: isPreview, isEnabled: isEnabled, isSettingUp: isBusy,
+        if usesPacketFilter {
+            return packetFirewallBusy ? .checking : packetFirewallState
+        }
+        return .resolve(isEnabled: isEnabled, isSettingUp: isBusy,
                  isInitialCheck: time.timeIntervalSince(firstHealthCheck) < 3,
                  health: health, healthIsFresh: time.timeIntervalSince(lastHealth) < 3,
                  configurationMatches: health?.configurationRevision == applied.revision)
     }
 
-    var canAccess: Bool { protectionState == .ready }
+    var canAccess: Bool { !usesPacketFilter && protectionState == .ready }
     var hasConnectedVPN: Bool { detectedVPN.isAvailable && !detectedVPN.trustedTunnels.isEmpty }
     var desktopTimeZoneSelectionLabel: String { matchesVPNTimeZone ? "Match with VPN" : desktopTimeZone.label }
     var desktopTimeZoneCaption: String {
         if isLaunchingClaude { return matchesVPNTimeZone ? "Matching the VPN timezone before launch…" : "Opening Claude Desktop…" }
         if matchingVPNTimeZone { return "Finding the VPN exit timezone…" }
         if let timeZoneMessage { return timeZoneMessage }
-        if isPreview {
+        if usesPacketFilter {
             if let matchedVPNTimeZone, matchesVPNTimeZone { return "VPN estimate · \(matchedVPNTimeZone.label)" }
-            return "This setting applies only when Claude Desktop is opened from the enforcement build."
+            return "Applying this timezone on launch requires the Network Extension build."
         }
         if claudeIsRunning { return "Quit Claude, then open it here to apply." }
         if matchesVPNTimeZone {
@@ -85,20 +107,28 @@ import GuardCore
     }
     var headline: String {
         switch protectionState {
-        case .preview: return "Local blocking test"
-        case .off: return "Protection is off"
-        case .settingUp: return "Finish setup in macOS"
-        case .checking: return "Checking protection…"
-        case .needsAttention: return "Protection needs attention"
-        case .blocked: return "Claude is blocked"
-        case .ready: return "Claude is protected"
+        case .off: return "Off"
+        case .settingUp: return "Setup required"
+        case .checking: return "Checking…"
+        case .needsAttention: return "Needs attention"
+        case .blocked: return "Blocked"
+        case .ready: return "VPN only"
         }
     }
 
     var detail: String {
+        if usesPacketFilter {
+            switch protectionState {
+            case .off: return "Restrict Anthropic’s published addresses to your VPN. Administrator approval required."
+            case .settingUp, .checking: return "Checking the firewall. Approve the macOS prompt if it appears."
+            case .needsAttention: return "The firewall status could not be verified. Apply the rules again to retry."
+            case .blocked:
+                return hasConnectedVPN ? "Anthropic’s published addresses are blocked."
+                    : "Anthropic’s published addresses stay blocked until a VPN connects."
+            case .ready: return "Anthropic’s published addresses can only use verified VPN tunnels."
+            }
+        }
         switch protectionState {
-        case .preview:
-            return "Test the published Claude IP ranges with macOS Packet Filter. Changes require administrator approval and last for this boot."
         case .off: return "Enable protection to block Claude whenever your VPN disconnects."
         case .settingUp: return "Approve Anti-Claude’s network extension and filter when macOS asks."
         case .checking: return "Waiting for the network filter to respond."
@@ -113,26 +143,26 @@ import GuardCore
         }
     }
 
-    var vpnName: String {
-        guard detectedVPN.isAvailable else { return "VPN status unavailable" }
+    var vpnSubtitle: String {
+        guard detectedVPN.isAvailable else { return "macOS VPN details are unavailable" }
         if !detectedVPN.connectedServices.isEmpty { return detectedVPN.providerLabel }
         if let service = detectedVPN.services.first(where: { $0.state == .connected }) { return service.name }
         if let service = detectedVPN.services.first(where: { $0.state == .connecting }) { return service.name }
-        return "No VPN connected"
+        return "Connect with your VPN app"
     }
 
     var vpnStatus: String {
         guard detectedVPN.isAvailable else { return "Unable to read VPN status" }
-        if !detectedVPN.connectedServices.isEmpty { return "Connected" }
-        if detectedVPN.services.contains(where: { $0.state == .connected }) { return "Tunnel could not be verified" }
-        if detectedVPN.services.contains(where: { $0.state == .connecting }) { return "Connecting…" }
-        return "Connect a VPN to continue"
+        if hasConnectedVPN { return "VPN connected" }
+        if detectedVPN.services.contains(where: { $0.state == .connected }) { return "VPN unverified" }
+        if detectedVPN.services.contains(where: { $0.state == .connecting }) { return "Connecting to VPN…" }
+        return "VPN disconnected"
     }
 
     override init() {
         let extensionURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/SystemExtensions/AntiClaudeFilter.systemextension")
         let service = Bundle.main.object(forInfoDictionaryKey: "GuardMachServiceName") as? String
-        isPreview = !FileManager.default.fileExists(atPath: extensionURL.path) || service == nil || service?.contains("$(") == true
+        usesPacketFilter = !FileManager.default.fileExists(atPath: extensionURL.path) || service == nil || service?.contains("$(") == true
         super.init()
         coreRangeObserver = coreRanges.objectWillChange.sink { [weak self] _ in
             self?.objectWillChange.send()
@@ -143,9 +173,6 @@ import GuardCore
                 let previous = self.detectedVPN.trustedTunnels
                 self.detectedVPN = snapshot
                 if previous != snapshot.trustedTunnels {
-                    if !self.testedTunnels.isEmpty && self.testedTunnels != snapshot.trustedTunnels {
-                        self.firewallTestStatus = "VPN changed. Apply the test to the current VPN before using Claude."
-                    }
                     self.coreRanges.vpnChanged(snapshot)
                     self.invalidateVPNTimeZone()
                     if self.matchesVPNTimeZone && !self.isLaunchingClaude && snapshot.trustedTunnels.count == 1 {
@@ -154,8 +181,8 @@ import GuardCore
                 }
             }
         }
-        // A preview never reads another app's filter configuration or changes login startup.
-        if !isPreview { Task { await reload() } }
+        if usesPacketFilter { refreshPacketFirewall() }
+        else { Task { await reload() } }
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
@@ -165,45 +192,86 @@ import GuardCore
                 let running = !NSRunningApplication
                     .runningApplications(withBundleIdentifier: DesktopLauncher.claudeBundleIdentifier).isEmpty
                 if self.claudeIsRunning != running { self.claudeIsRunning = running }
-                self.pollHealth()
+                if self.usesPacketFilter { self.refreshPacketFirewall() }
+                else { self.pollHealth() }
             }
         }
         NotificationCenter.default.addObserver(forName: .NEFilterConfigurationDidChange, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
-                guard let self, !self.isPreview else { return }
+                guard let self, !self.usesPacketFilter else { return }
                 await self.reload()
             }
         }
+        #if canImport(Sparkle)
+        if Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil {
+            let controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
+            updaterController = controller
+            updaterObserver = controller.updater.publisher(for: \.canCheckForUpdates).sink { [weak self] canCheck in
+                self?.canCheckForUpdates = canCheck
+            }
+            controller.updater.automaticallyChecksForUpdates = automaticUpdates
+            controller.startUpdater()
+        }
+        #endif
         configureAutomaticUpdates()
     }
 
-    func runFirewallTest(_ mode: CoreFirewallTest.Mode) {
-        guard isPreview, !firewallTestBusy else { return }
-        firewallTestBusy = true
-        let tunnels = detectedVPN.trustedTunnels
+    func setPacketFirewallMode(_ mode: PacketFirewallMode) {
+        guard usesPacketFilter, !packetFirewallBusy, !firewallLoginBusy else { return }
+        packetFirewallBusy = true
+        packetFirewallError = nil
         Task {
-            defer { firewallTestBusy = false }
+            defer { packetFirewallBusy = false }
             do {
-                try await Task.detached(priority: .userInitiated) { try CoreFirewallTest.apply(mode) }.value
-                switch mode {
-                case .block:
-                    testedTunnels = []
-                    firewallTestStatus = "Test active. Claude’s published ranges are blocked."
-                case .currentVPN:
-                    testedTunnels = tunnels
-                    firewallTestStatus = tunnels == detectedVPN.trustedTunnels
-                        ? "Test active. Published ranges are allowed only on the verified tunnel."
-                        : "VPN changed. Apply the test to the current VPN before using Claude."
-                case .stop:
-                    testedTunnels = []
-                    firewallTestStatus = "Blocking test stopped."
-                }
+                try await Task.detached(priority: .userInitiated) { try PacketFirewall.apply(mode) }.value
+                refreshPacketFirewall()
             } catch is CancellationError {
                 return
             } catch {
-                firewallTestStatus = error.localizedDescription
+                packetFirewallError = error.localizedDescription
             }
         }
+    }
+
+    var startsFirewallAtLogin: Bool { firewallLoginAccount == getuid() }
+    var firewallLoginBelongsToAnotherAccount: Bool { firewallLoginAccount != nil && !startsFirewallAtLogin }
+
+    func refreshFirewallLogin() {
+        let account = PacketFirewallLogin.configuredUserID()
+        if firewallLoginAccount != account { firewallLoginAccount = account }
+    }
+
+    func setFirewallLogin(_ enabled: Bool) {
+        guard usesPacketFilter, !firewallLoginBusy, !packetFirewallBusy,
+              !firewallLoginBelongsToAnotherAccount, enabled != startsFirewallAtLogin else { return }
+        firewallLoginBusy = true
+        firewallLoginError = nil
+        Task {
+            defer {
+                refreshFirewallLogin()
+                firewallLoginBusy = false
+            }
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    try PacketFirewall.setStartAtLogin(enabled)
+                }.value
+            } catch is CancellationError {
+                return
+            } catch {
+                firewallLoginError = error.localizedDescription
+            }
+        }
+    }
+
+    private func refreshPacketFirewall() {
+        let state: ProtectionState
+        if let data = try? Data(contentsOf: PacketFirewallStatus.statusURL) {
+            state = (try? JSONDecoder().decode(PacketFirewallStatus.self, from: data))?
+                .protectionState(hasVerifiedVPN: hasConnectedVPN) ?? .needsAttention
+        } else {
+            state = .off
+        }
+        if packetFirewallState != state { packetFirewallState = state }
     }
 
     func setAutomaticUpdates(_ enabled: Bool) {
@@ -304,6 +372,14 @@ import GuardCore
     }
 
     private func configureAutomaticUpdates() {
+        #if canImport(Sparkle)
+        if let updater = updaterController?.updater {
+            if updater.automaticallyChecksForUpdates != automaticUpdates {
+                updater.automaticallyChecksForUpdates = automaticUpdates
+            }
+            return
+        }
+        #endif
         updateTimer?.invalidate()
         updateTimer = nil
         guard automaticUpdates else { return }
@@ -314,6 +390,12 @@ import GuardCore
     }
 
     func checkForUpdates() {
+        #if canImport(Sparkle)
+        if let updater = updaterController?.updater {
+            if updater.canCheckForUpdates { updater.checkForUpdates() }
+            return
+        }
+        #endif
         guard !checkingUpdates else { return }
         checkingUpdates = true
         updateMessage = "Checking GitHub…"
@@ -335,7 +417,7 @@ import GuardCore
     }
 
     func install() {
-        guard !isBusy, !isPreview else { return }
+        guard !isBusy, !usesPacketFilter else { return }
         isBusy = true
         message = nil
         let request = OSSystemExtensionRequest.activationRequest(
@@ -373,7 +455,7 @@ import GuardCore
     }
 
     func disable() {
-        guard !isBusy, !isPreview else { return }
+        guard !isBusy, !usesPacketFilter else { return }
         Task {
             isBusy = true
             defer { isBusy = false }
@@ -392,7 +474,7 @@ import GuardCore
     func openSystemSettings() { SMAppService.openSystemSettingsLoginItems() }
 
     func setLogin(_ enabled: Bool) {
-        guard !isPreview else { return }
+        guard !usesPacketFilter else { return }
         do {
             if enabled { try SMAppService.mainApp.register() }
             else { try SMAppService.mainApp.unregister() }
@@ -426,7 +508,7 @@ import GuardCore
     }
 
     private func pollHealth() {
-        guard !isPreview, isEnabled,
+        guard !usesPacketFilter, isEnabled,
               let name = Bundle.main.object(forInfoDictionaryKey: "GuardMachServiceName") as? String,
               !name.contains("$(") else { return }
         if pendingHealthRequest != nil {

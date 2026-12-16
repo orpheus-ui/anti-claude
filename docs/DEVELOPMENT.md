@@ -2,7 +2,7 @@
 
 A small, open-source macOS menu bar app that automatically detects connected VPNs and requires Claude Desktop and browser connections to use one. Includes a browser companion that displays a local warning page when Claude is blocked.
 
-**The preview can run a temporary test of Anthropic’s published IP ranges.** The separate enforcement extension requires Apple signing, provisioning, user approval, and system integration testing before distribution.
+**The packaged app uses macOS Packet Filter for Anthropic’s published IP ranges.** The separate Network Extension requires Apple signing, provisioning, user approval, and system integration testing before distribution.
 
 ## Current behavior
 
@@ -35,20 +35,40 @@ Requirements: macOS 14+, Swift 6 / Xcode 16+ for Swift Testing, Python 3, and No
 zsh Scripts/check.sh
 ```
 
-The script keeps compiler caches inside `.build`. It checks Swift policy, browser navigation behavior, native-message framing, and project metadata. To preview the menu bar interface without installing a filter:
+The script keeps compiler caches inside `.build`. It checks Swift policy, browser navigation behavior, native-message framing, and project metadata. Build and open the menu bar app:
 
 ```sh
-zsh Scripts/build-preview.sh
-open build/AntiClaude-Preview.app
+zsh Scripts/build-app.sh
+open build/AntiClaude.app
 ```
 
-The preview shows live VPN detection and offers the local Packet Filter test below. It cannot activate the Network Extension or set login startup. Installed enforcement builds require a live filter response before showing protected or blocked status.
+The packaged app uses Packet Filter. The separate Network Extension build uses live extension health to show its firewall status.
 
-## Local blocking test without developer signing
+## Packet Filter firewall
 
-Open the shield menu and select **Block now** to block Anthropic’s published endpoint ranges, including when the VPN is connected. Keep your VPN on if you want unrelated traffic to keep using it. Select **Use current VPN** to permit those addresses only over the currently verified tunnel interfaces and local tunnel addresses. macOS requests administrator approval for each change.
+Open the shield menu and select **Enable firewall**, then approve the macOS administrator prompt. The firewall blocks Anthropic’s published addresses until it verifies a VPN tunnel. It updates the exceptions automatically when the VPN disconnects, reconnects, or changes address.
 
-Try a fresh Claude connection in the Desktop app, browser, or CLI. **Block now** targets the main service addresses. CDN, sign-in, plugin, proxy, and other auxiliary destinations can use other addresses. On VPN reconnect, select **Use current VPN** again to refresh the exception. **Stop test** removes this app’s rules and releases its PF enable reference. The test leaves no login item or persistent rules and ends when the Mac reboots.
+Try a fresh Claude connection in the Desktop app, browser, or CLI. CDN, sign-in, plugin, proxy, and other auxiliary destinations can use addresses outside the published ranges.
+
+The helper runs as a macOS launchd service for the current boot. It verifies the VPN using macOS service and interface data and keeps the default block on ordinary interfaces. The administrator-approved setup copies the packaged helper into a root-owned runtime directory. The service continues while the menu bar app is closed. **Turn off…** stops the service, removes its rules, and releases its PF enable reference. Restarting the Mac turns the current rules off. A custom PF ruleset can prevent the firewall from starting.
+
+**Settings → Start firewall at login** is off by default. Enabling it requires administrator approval and installs a separate root-owned launch daemon and helper under `/Library`. The helper starts the firewall for the opted-in local account when that account becomes the active macOS console user. It can also start it immediately for the current sign-in. Turn off the setting to remove the login service and its installed helper. The current firewall session can be stopped separately from the main panel.
+
+## Package an update
+
+Release builds embed Sparkle and the public Ed25519 key used to verify the GitHub appcast and ZIP. The current public releases predate this updater, so installing the first updater-enabled release is a one-time manual upgrade.
+
+The release signing key is stored in the release Mac’s login Keychain under Sparkle’s `anti-claude-releases` account. Back up the private key securely and reuse it for subsequent releases. The public key is pinned in `Configuration/SparklePublicKey.txt`.
+
+For each release, update `Configuration/Version.txt` and increase `Configuration/BuildNumber.txt`. Build the release with the existing signing key:
+
+```sh
+zsh Scripts/package-release.sh
+```
+
+Attach the ZIP, DMG, `SHA256SUMS.txt`, and `appcast.xml` from `dist` to the same GitHub release tagged `v<version>`. Publish it as the latest stable release so the appcast URL resolves to that release. Upload the ZIP and appcast exactly as generated. A signing runner can use an exported copy of the same private key through `SPARKLE_SIGNING_KEY_FILE`.
+
+Ordinary source builds and the Network Extension development build show the GitHub release link. An in-app update replaces the app bundle. If a release changes the root-owned login helper, toggle **Start firewall at login** off and on to install the updated helper with administrator approval.
 
 ## Install a signed development build
 

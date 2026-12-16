@@ -1,12 +1,12 @@
 # Security
 
-Anti-Claude is under development. Preview downloads do not enforce network rules and must not be used as a security boundary or leak-prevention tool.
+The packaged app uses macOS Packet Filter to limit Anthropic’s published addresses to verified VPN tunnels. This covers a defined endpoint list. Auxiliary services, proxies, and alternate providers can use other addresses.
 
 ## Support status
 
 | Component | Status |
 | --- | --- |
-| Preview VPN detection and interface | Public developer preview |
+| Claude firewall | macOS Packet Filter for Anthropic’s published addresses |
 | Network extension implementation | Experimental source; signing and integration validation required |
 | Browser companion | Development companion; requires an installed enforcement build |
 

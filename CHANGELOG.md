@@ -1,6 +1,16 @@
 # Changelog
 
-All notable changes are documented here. Preview releases are not production security tools.
+All notable changes are documented here.
+
+## 0.2.1
+
+- Add opt-in **Start firewall at login** for the Packet Filter build.
+- Download, verify, and install signed updates from Settings, with automatic relaunch.
+
+## 0.2.0 (local build)
+
+- Automatically update firewall rules after VPN disconnects and reconnects for the current boot.
+- Show connection status first and consolidate firewall controls under **Enable firewall** and **Turn off…**.
 
 ## 0.2.0-preview.2 - 2026-12-16
 

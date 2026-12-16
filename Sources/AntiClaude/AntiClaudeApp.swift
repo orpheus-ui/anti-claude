@@ -7,14 +7,23 @@ import SwiftUI
         MenuBarExtra {
             GuardPanel(model: model)
         } label: {
-            Image(systemName: model.canAccess ? "shield.checkered" : "shield.lefthalf.filled")
+            Image(systemName: statusSymbol)
                 .overlay(alignment: .topTrailing) {
                     if model.availableUpdate != nil {
                         Circle().fill(.orange).frame(width: 4, height: 4).offset(x: 2, y: -2)
                     }
                 }
-                .accessibilityLabel("Anti-Claude: \(model.headline)")
+                .accessibilityLabel("Anti-Claude, firewall \(model.headline)")
         }
         .menuBarExtraStyle(.window)
+    }
+
+    private var statusSymbol: String {
+        switch model.protectionState {
+        case .ready: return "checkmark.shield"
+        case .blocked: return "lock.shield"
+        case .needsAttention: return "exclamationmark.shield"
+        case .checking, .settingUp, .off: return "shield"
+        }
     }
 }

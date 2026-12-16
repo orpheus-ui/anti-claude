@@ -6,7 +6,7 @@ The optional **Desktop timezone** setting requests a timezone for a fresh Claude
 
 1. Open **Desktop timezone** in the menu bar panel. Choose **Match with VPN** or **Use Mac timezone**, browse a region such as **Canada**, or search for a city or IANA timezone.
 2. Fully quit Claude Desktop. An already-running process cannot receive a new launch environment.
-3. Connect a VPN with active traffic protection, then choose **Open Claude** in Anti-Claude. The preview does not offer protected launch.
+3. Connect a VPN with active traffic protection, then choose **Open Claude** in Anti-Claude. The **Open Claude** action is available in the Network Extension build.
 
 **Use Mac timezone** removes Anti-Claude's custom launch request on the next launch. Regional identifiers include daylight-saving rules; a country name or fixed UTC offset is not a substitute for a timezone.
 
