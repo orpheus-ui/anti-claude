@@ -66,7 +66,7 @@ For each release, update `Configuration/Version.txt` and increase `Configuration
 zsh Scripts/package-release.sh
 ```
 
-Attach the ZIP, DMG, `SHA256SUMS.txt`, and `appcast.xml` from `dist` to the same GitHub release tagged `v<version>`. Publish it as the latest stable release so the appcast URL resolves to that release. Upload the ZIP and appcast exactly as generated. A signing runner can use an exported copy of the same private key through `SPARKLE_SIGNING_KEY_FILE`.
+Attach the ZIP, DMG, `SHA256SUMS.txt`, and `appcast.xml` from `dist` to the same GitHub release tagged `v<version>`. Publish it as the latest stable release so the appcast URL resolves to that release. Upload the ZIP and appcast exactly as generated. For automated signing, set `SPARKLE_SIGNING_KEY_FILE` to an exported copy of the same private key.
 
 Ordinary source builds and the Network Extension development build show the GitHub release link. An in-app update replaces the app bundle. If a release changes the root-owned login helper, toggle **Start firewall at login** off and on to install the updated helper with administrator approval.
 
