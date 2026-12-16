@@ -147,6 +147,14 @@ struct ProtectionStateTests {
         #expect(status.protectionState(hasVerifiedVPN: true, uptime: 30) == .needsAttention)
     }
 
+    @Test func stoppedPacketFirewallDoesNotRequireAHeartbeat() {
+        let stopped = PacketFirewallStatus(mode: .stop, phase: .stopped, updatedAt: 20)
+        #expect(stopped.protectionState(hasVerifiedVPN: false, uptime: 200) == .off)
+        #expect(stopped.protectionState(hasVerifiedVPN: false, uptime: 10) == .needsAttention)
+        let inconsistent = PacketFirewallStatus(mode: .automatic, phase: .stopped, updatedAt: 20)
+        #expect(inconsistent.protectionState(hasVerifiedVPN: true, uptime: 21) == .needsAttention)
+    }
+
     @Test func absentHealthTransitionsFromCheckingToAttention() {
         #expect(state(checking: true) == .checking)
         #expect(state(checking: false) == .needsAttention)

@@ -103,6 +103,9 @@ final class FirewallController {
         try verifyMainRules()
         _ = try readOwnRules()
         try validate(denyPolicy)
+        if FileManager.default.fileExists(atPath: PacketFirewallStatus.statusURL.path) {
+            try FileManager.default.removeItem(at: PacketFirewallStatus.statusURL)
+        }
         // Establish the default deny before accepting VPN exceptions.
         try load(denyPolicy)
         try enable()
@@ -181,13 +184,12 @@ final class FirewallController {
         if let token = try readToken(), try referenceExists(token) {
             try pf(["-X", token])
         }
-        for url in [tokenURL, PacketFirewallStatus.statusURL, jobURL] {
+        for url in [tokenURL, jobURL] {
             if FileManager.default.fileExists(atPath: url.path) {
                 try FileManager.default.removeItem(at: url)
             }
         }
-        // The previous preview expects the runtime directory to be private.
-        try setPermissions(0o700, on: directory)
+        try publish(.stop, .stopped)
     }
 
     private var jobIsLoaded: Bool {

@@ -10,7 +10,7 @@ public enum PacketFirewallMode: String, Codable, Sendable {
 
 public struct PacketFirewallStatus: Codable, Equatable, Sendable {
     public enum Phase: String, Codable, Sendable {
-        case blocked, vpnOnly, failed
+        case blocked, vpnOnly, failed, stopped
     }
 
     // Keep the service name so an already-running helper remains manageable.
@@ -30,11 +30,13 @@ public struct PacketFirewallStatus: Codable, Equatable, Sendable {
 
     public func protectionState(hasVerifiedVPN: Bool, uptime: TimeInterval = ProcessInfo.processInfo.systemUptime) -> ProtectionState {
         let age = uptime - updatedAt
+        if phase == .stopped { return mode == .stop && age >= 0 ? .off : .needsAttention }
+        guard mode != .stop else { return .needsAttention }
         guard age >= 0, age < 8 else { return .needsAttention }
         switch phase {
         case .blocked: return .blocked
         case .vpnOnly: return hasVerifiedVPN ? .ready : .checking
-        case .failed: return .needsAttention
+        case .failed, .stopped: return .needsAttention
         }
     }
 }

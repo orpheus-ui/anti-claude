@@ -269,7 +269,8 @@ import GuardCore
             state = (try? JSONDecoder().decode(PacketFirewallStatus.self, from: data))?
                 .protectionState(hasVerifiedVPN: hasConnectedVPN) ?? .needsAttention
         } else {
-            state = .off
+            // The older preview could leave active PF rules without a status file.
+            state = FileManager.default.fileExists(atPath: PacketFirewallStatus.directory.path) ? .needsAttention : .off
         }
         if packetFirewallState != state { packetFirewallState = state }
     }
