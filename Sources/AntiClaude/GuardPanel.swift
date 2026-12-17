@@ -5,14 +5,14 @@ import GuardCore
 #endif
 
 struct GuardPanel: View {
-    private enum Page { case overview, timeZone, connections, settings }
+    private enum Page { case overview, timeZone, connections, settings, turnOffFirewall, vpnTimeZoneConsent }
     private static let panelSize = CGSize(width: 376, height: 384)
 
     @ObservedObject var model: AppModel
     @State private var page = Page.overview
 
     var body: some View {
-        Group {
+        ZStack(alignment: .topLeading) {
             switch page {
             case .overview: overview
             case .timeZone:
@@ -24,33 +24,76 @@ struct GuardPanel: View {
                         page = .overview
                     },
                     onMatch: {
+                        guard !model.isLaunchingClaude else { return }
+                        if !model.hasVPNTimeZoneConsent {
+                            page = .vpnTimeZoneConsent
+                            return
+                        }
                         page = .overview
-                        if !model.matchesVPNTimeZone { model.requestVPNTimeZoneMatching() }
+                        if !model.matchesVPNTimeZone { model.enableVPNTimeZoneMatching() }
                     }
                 )
             case .connections: connections
             case .settings: settings
+            case .turnOffFirewall: turnOffFirewall
+            case .vpnTimeZoneConsent: vpnTimeZoneConsent
             }
         }
         .padding(16)
         // The menu bar window's shadow is anchored to this outer size. Page content
         // scrolls inside it so navigation and status changes never resize the window.
         .frame(width: Self.panelSize.width, height: Self.panelSize.height, alignment: .topLeading)
-        .alert("Match timezone with VPN?", isPresented: $model.showVPNTimeZoneConsent) {
-            Button("Enable matching", action: model.enableVPNTimeZoneMatching)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Cloudflare DNS and ipapi.is receive your VPN’s public IP to estimate its timezone. Checks run when your VPN changes or when you open Claude. Choose a manual timezone to turn matching off.")
+        .onDisappear {
+            // A click outside the panel dismisses a pending confirmation.
+            if page == .turnOffFirewall { page = firewallPage }
+            if page == .vpnTimeZoneConsent { page = .timeZone }
         }
-        .alert("Turn off the firewall?", isPresented: $model.showDisableConfirmation) {
-            Button("Keep on", role: .cancel) {}
+    }
+
+    private var firewallPage: Page { model.usesPacketFilter ? .overview : .settings }
+
+    private var turnOffFirewall: some View {
+        confirmation("Turn off the firewall?", message: "Claude could connect directly without a VPN.") {
+            Button("Keep on", role: .cancel) { page = firewallPage }
+                .keyboardShortcut(.cancelAction)
             Button("Turn off", role: .destructive) {
+                page = firewallPage
                 if model.usesPacketFilter { model.setPacketFirewallMode(.stop) }
                 else { model.disable() }
             }
-        } message: {
-            Text("Claude could connect directly without a VPN.")
+            .disabled(model.packetFirewallBusy || model.firewallLoginBusy || model.isBusy)
         }
+    }
+
+    private var vpnTimeZoneConsent: some View {
+        confirmation(
+            "Match timezone with VPN?",
+            message: "Cloudflare DNS and ipapi.is receive your VPN’s public IP to estimate its timezone. Checks run when your VPN changes or when you open Claude. Choose a manual timezone to turn matching off."
+        ) {
+            Button("Cancel", role: .cancel) { page = .timeZone }
+                .keyboardShortcut(.cancelAction)
+            Button("Enable matching") {
+                page = .overview
+                model.enableVPNTimeZoneMatching()
+            }
+            .buttonStyle(.borderedProminent)
+        }
+    }
+
+    private func confirmation<Actions: View>(_ title: String, message: String,
+                                              @ViewBuilder actions: () -> Actions) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            Text(message).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                actions()
+            }
+            .buttonStyle(.bordered)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private var overview: some View {
@@ -188,7 +231,7 @@ struct GuardPanel: View {
                         Button("Retry") { model.setPacketFirewallMode(.automatic) }
                             .buttonStyle(.borderedProminent)
                     }
-                    Button("Turn off…") { model.showDisableConfirmation = true }
+                    Button("Turn off…") { page = .turnOffFirewall }
                         .buttonStyle(.bordered)
                 }
                 Spacer(minLength: 0)
@@ -241,7 +284,7 @@ struct GuardPanel: View {
             Divider()
             HStack {
                 if model.isEnabled {
-                    Button("Disable protection…") { model.showDisableConfirmation = true }
+                    Button("Disable protection…") { page = .turnOffFirewall }
                         .disabled(model.isBusy)
                 }
                 Spacer()

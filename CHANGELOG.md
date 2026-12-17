@@ -2,6 +2,10 @@
 
 All notable changes are documented here.
 
+## 0.2.3
+
+- Keep firewall and VPN timezone confirmations inside the menu-bar panel so their buttons stay interactive.
+
 ## 0.2.2
 
 - Restore VPN tunnel verification for ExpressVPN 13.0.8 using macOS connection status.

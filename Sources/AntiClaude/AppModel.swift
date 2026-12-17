@@ -21,7 +21,6 @@ import GuardCore
     private var currentTime = Date()
     @Published var message: String?
     @Published var startsAtLogin = SMAppService.mainApp.status == .enabled
-    @Published var showDisableConfirmation = false
     @Published private(set) var availableUpdate: ReleaseNotice?
     @Published private(set) var checkingUpdates = false
     @Published private(set) var updateMessage = "Updates from GitHub"
@@ -36,7 +35,6 @@ import GuardCore
     @Published private(set) var matchingVPNTimeZone = false
     @Published private(set) var matchedVPNTimeZone: DesktopTimeZone?
     @Published private(set) var timeZoneMessage: String?
-    @Published var showVPNTimeZoneConsent = false
     @Published private(set) var packetFirewallState = ProtectionState.off
     @Published private(set) var packetFirewallError: String?
     @Published private(set) var packetFirewallBusy = false
@@ -70,7 +68,7 @@ import GuardCore
         #endif
     }
     let releaseVersion = ReleaseVersion(Bundle.main.object(forInfoDictionaryKey: "GuardReleaseVersion") as? String
-        ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.2")!
+        ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.3")!
 
     var protectionState: ProtectionState {
         protectionState(at: currentTime)
@@ -290,10 +288,8 @@ import GuardCore
         UserDefaults.standard.set(timeZone.identifier, forKey: "claudeDesktopTimeZone")
     }
 
-    func requestVPNTimeZoneMatching() {
-        guard !isLaunchingClaude else { return }
-        if UserDefaults.standard.bool(forKey: "vpnTimeZoneLookupConsent") { enableVPNTimeZoneMatching() }
-        else { showVPNTimeZoneConsent = true }
+    var hasVPNTimeZoneConsent: Bool {
+        UserDefaults.standard.bool(forKey: "vpnTimeZoneLookupConsent")
     }
 
     func enableVPNTimeZoneMatching() {
