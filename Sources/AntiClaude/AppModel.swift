@@ -70,7 +70,7 @@ import GuardCore
         #endif
     }
     let releaseVersion = ReleaseVersion(Bundle.main.object(forInfoDictionaryKey: "GuardReleaseVersion") as? String
-        ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.1")!
+        ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.2")!
 
     var protectionState: ProtectionState {
         protectionState(at: currentTime)

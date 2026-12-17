@@ -86,8 +86,13 @@ public enum VPNDetector {
             let state = connection.map { mapStatus(SCNetworkConnectionGetStatus($0)) } ?? .unknown
             let ipv4 = values["State:/Network/Service/\(id)/IPv4"] as? [String: Any]
             let ipv6 = values["State:/Network/Service/\(id)/IPv6"] as? [String: Any]
+            var extendedStatus: [String: Any]?
+            if let connection, state == .connected, ipv4 == nil, ipv6 == nil {
+                extendedStatus = SCNetworkConnectionCopyExtendedStatus(connection) as? [String: Any]
+            }
             services.append(VPNService(id: id, name: name, state: state,
-                                       tunnels: associatedTunnels(ipv4: ipv4, ipv6: ipv6, interfaces: interfaces)))
+                                       tunnels: associatedTunnels(ipv4: ipv4, ipv6: ipv6,
+                                                                  extendedStatus: extendedStatus, interfaces: interfaces)))
         }
         return .init(services: services.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }, isAvailable: true)
     }
@@ -97,20 +102,28 @@ public enum VPNDetector {
     }
 
     static func associatedTunnels(ipv4: [String: Any]?, ipv6: [String: Any]?,
+                                  extendedStatus: [String: Any]? = nil,
                                   interfaces: [TunnelInterface]) -> [TunnelInterface] {
-        interfaces.filter { tunnel in
+        // Some packet tunnel providers publish IP configuration only in the
+        // connected service's extended status. Require an address match there.
+        let useExtendedStatus = ipv4 == nil && ipv6 == nil
+        let stateV4 = useExtendedStatus ? extendedStatus?["IPv4"] as? [String: Any] : ipv4
+        let stateV6 = useExtendedStatus ? extendedStatus?["IPv6"] as? [String: Any] : ipv6
+        return interfaces.filter { tunnel in
             guard tunnel.isTunnel && tunnel.index != 0 else { return false }
             // IncludedRoutes and ExcludedRoutes can refer to physical interfaces.
-            return matches(tunnel, state: ipv4, addressSize: 4) || matches(tunnel, state: ipv6, addressSize: 16)
+            return matches(tunnel, state: stateV4, addressSize: 4, requiresAddress: useExtendedStatus)
+                || matches(tunnel, state: stateV6, addressSize: 16, requiresAddress: useExtendedStatus)
         }
     }
 
-    private static func matches(_ tunnel: TunnelInterface, state: [String: Any]?, addressSize: Int) -> Bool {
+    private static func matches(_ tunnel: TunnelInterface, state: [String: Any]?, addressSize: Int,
+                                requiresAddress: Bool) -> Bool {
         guard let state, state["InterfaceName"] as? String == tunnel.name else { return false }
         let liveAddresses = tunnel.usableAddresses.filter { $0.bytes.count == addressSize }
         // Some services publish only the interface. When they also publish
         // addresses, require a match so stale metadata cannot verify a reused name.
-        guard let addresses = state["Addresses"] else { return !liveAddresses.isEmpty }
+        guard let addresses = state["Addresses"] else { return !requiresAddress && !liveAddresses.isEmpty }
         guard let addresses = addresses as? [String] else { return false }
         return addresses.compactMap(GuardIPAddress.init(text:)).contains(where: liveAddresses.contains)
     }

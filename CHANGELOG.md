@@ -2,6 +2,11 @@
 
 All notable changes are documented here.
 
+## 0.2.2
+
+- Restore VPN tunnel verification for ExpressVPN 13.0.8 using macOS connection status.
+- Offer **Retry** when a VPN is verified and the firewall is still blocking traffic, so the active helper can be refreshed after an update.
+
 ## 0.2.1
 
 - Add opt-in **Start firewall at login** for the Packet Filter build.

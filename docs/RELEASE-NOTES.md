@@ -1,28 +1,26 @@
-# Anti-Claude 0.2.1
+# Anti-Claude 0.2.2
 
-Anti-Claude restricts Anthropic’s published Claude addresses to verified VPN tunnels using macOS Packet Filter. The menu bar panel shows your VPN connection and firewall state separately. An optional setting can start the firewall when you sign in.
+This release restores tunnel verification for ExpressVPN 13.0.8. Anti-Claude reads the connected VPN service’s extended status if the standard service records are missing, then checks that the reported address matches the live tunnel.
 
-## Start using Anti-Claude
+## Update from 0.2.1
 
-1. Open **Anti-Claude** and click the shield in the menu bar.
-2. Select **Enable firewall** and approve the macOS administrator prompt. The firewall follows VPN changes automatically. It blocks the published addresses when no VPN can be verified.
-3. To start it at macOS sign-in, turn on **Settings → Start firewall at login** and approve the administrator prompt.
-4. Choose **Turn off…** to stop the current session. Turn off the login setting separately to stop future automatic starts.
+1. Open the shield menu and choose **Settings → Check for Updates…**.
+2. Install the update and let Anti-Claude relaunch.
+3. If ExpressVPN is connected and the firewall still shows **Blocked**, click **Retry** and approve the administrator prompt to refresh the running firewall helper.
+4. If **Start firewall at login** is enabled, toggle it off and back on to refresh the helper used at sign-in.
 
-Use **Settings → Check for Updates…** to download and install future releases inside the app.
-
-The published addresses cover the main Claude API, Console, and claude.ai endpoints. Sign-in services, CDNs, plugins, proxies, and other auxiliary services can use separate addresses. [Anthropic’s published addresses](https://platform.claude.com/docs/en/api/ip-addresses#inbound-ip-addresses)
+New users can copy the app from the disk image to Applications, then use **Enable firewall** from the shield menu.
 
 ## Downloads
 
 | Asset | Purpose |
 | --- | --- |
-| `AntiClaude-0.2.1-macos-arm64.dmg` | Disk image with the app and quick-start guide |
-| `AntiClaude-0.2.1-macos-arm64.zip` | Application archive |
+| `AntiClaude-0.2.2-macos-arm64.dmg` | Disk image with the app and quick-start guide |
+| `AntiClaude-0.2.2-macos-arm64.zip` | Application archive |
 | `SHA256SUMS.txt` | SHA-256 checksums for both archives |
 
 Requires macOS 14 or later on Apple silicon. The app uses an ad hoc signature and ships without notarization. It can also be built from source.
 
 ## Validation
 
-Automated checks cover VPN detection, packet rules, socket binding, browser behavior, and native messaging. Live testing with ExpressVPN confirmed that the firewall automatically blocked the published endpoints after disconnecting and restored the tunnel exception after reconnecting.
+The updated detector verified a live ExpressVPN 13.0.8 tunnel. Automated checks cover VPN detection, packet rules, socket binding, browser behavior, and native messaging.

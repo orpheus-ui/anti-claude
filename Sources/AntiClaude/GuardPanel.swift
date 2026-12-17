@@ -183,7 +183,8 @@ struct GuardPanel: View {
                     Button("Enable firewall") { model.setPacketFirewallMode(.automatic) }
                         .buttonStyle(.borderedProminent)
                 } else {
-                    if model.packetFirewallState == .needsAttention {
+                    if model.packetFirewallState == .needsAttention
+                        || (model.packetFirewallState == .blocked && model.hasConnectedVPN) {
                         Button("Retry") { model.setPacketFirewallMode(.automatic) }
                             .buttonStyle(.borderedProminent)
                     }

@@ -98,6 +98,21 @@ struct VPNDetectionTests {
                                               interfaces: interfaces).isEmpty)
     }
 
+    @Test func extendedStatusVerifiesTheTunnelWhenServiceRecordsAreMissing() {
+        let interfaces = [firstTunnel, another]
+        let extended: [String: Any] = [
+            "IPv4": ["InterfaceName": "utun4", "Addresses": ["192.0.2.10"]],
+            "IPv6": ["InterfaceName": "utun5"]
+        ]
+        #expect(VPNDetector.associatedTunnels(ipv4: nil, ipv6: nil, extendedStatus: extended,
+                                              interfaces: interfaces) == [firstTunnel])
+        let stale = ["IPv4": ["InterfaceName": "utun4", "Addresses": ["192.0.2.99"]]]
+        #expect(VPNDetector.associatedTunnels(ipv4: nil, ipv6: nil, extendedStatus: stale,
+                                              interfaces: interfaces).isEmpty)
+        #expect(VPNDetector.associatedTunnels(ipv4: ["InterfaceName": "utun5"], ipv6: nil,
+                                              extendedStatus: extended, interfaces: interfaces) == [another])
+    }
+
     @Test func nativeIPSecTunnelQualifiesWithoutProviderSpecificSettings() {
         let tunnel = TunnelInterface(name: "ipsec0", index: 20, addresses: ["10.9.0.3"])
         let tunnels = VPNDetector.associatedTunnels(ipv4: ["InterfaceName": "ipsec0", "Addresses": ["10.9.0.3"]],
