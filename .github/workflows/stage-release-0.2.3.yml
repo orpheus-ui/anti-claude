@@ -1,0 +1,38 @@
+name: Stage reviewed Anti-Claude 0.2.3 archives
+on:
+  push:
+    branches:
+      - codex/stage-release-0.2.3
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: a9d11e25ca5bcfc73227c5de4c462043127aa103
+          persist-credentials: false
+      - name: Build reviewed Apple silicon archives
+        run: |
+          test "$(uname -m)" = arm64
+          export SPARKLE_PUBLIC_KEY="$(cat Configuration/SparklePublicKey.txt)"
+          BUILD_CONFIGURATION=release zsh Scripts/build-app.sh
+          mkdir -p stage dist
+          ditto --norsrc --noextattr --noqtn build/AntiClaude.app stage/AntiClaude.app
+          ln -s /Applications stage/Applications
+          cp LICENSE stage/LICENSE.txt
+          cp docs/RELEASE-NOTES.md stage/RELEASE-NOTES.md
+          cp Assets/mark.svg stage/mark.svg
+          python3 Scripts/write-release-guide.py stage
+          python3 Scripts/privacy-audit.py stage
+          ditto --norsrc --noextattr --noqtn -c -k --keepParent build/AntiClaude.app dist/AntiClaude-0.2.3-macos-arm64.zip
+          hdiutil create -volname Anti-Claude -srcfolder stage -format UDZO dist/AntiClaude-0.2.3-macos-arm64.dmg
+      - name: Upload only to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh release view v0.2.3 --json isDraft --jq .isDraft)" = true
+          gh release upload v0.2.3 dist/AntiClaude-0.2.3-macos-arm64.zip dist/AntiClaude-0.2.3-macos-arm64.dmg
