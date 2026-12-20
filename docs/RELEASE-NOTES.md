@@ -1,5 +1,7 @@
 # Anti-Claude 0.2.4
 
+**Build 10** shows the installed version beside Anti-Claude in the shield menu. Open **Settings** to see the build number above the update controls. If you installed build 9, check for updates to get this change.
+
 You can now launch Claude Desktop with a custom timezone from the standard macOS app.
 
 1. Connect your VPN and enable the firewall.
@@ -32,3 +34,5 @@ Requires macOS 14 or later on Apple silicon. The app uses an ad hoc signature an
 ## Validation
 
 Automated checks cover VPN detection, packet rules, socket binding, browser behavior, and native messaging.
+
+[Source for build 10](https://github.com/orpheus-ui/anti-claude/tree/v0.2.4-build.10)

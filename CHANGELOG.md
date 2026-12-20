@@ -4,6 +4,7 @@ All notable changes are documented here.
 
 ## 0.2.4
 
+- Build 10 shows the installed version in the shield menu and the build number in Settings.
 - Open Claude Desktop from the menu bar with a manual timezone or a fresh VPN timezone estimate in the packaged app.
 - Check firewall readiness and VPN availability again before launching.
 

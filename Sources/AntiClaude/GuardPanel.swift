@@ -103,6 +103,9 @@ struct GuardPanel: View {
                     .foregroundStyle(.orange)
                     .accessibilityHidden(true)
                 Text("Anti-Claude").font(.headline).accessibilityAddTraits(.isHeader)
+                Text("v\(model.releaseVersion.display)")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .accessibilityLabel("Version \(model.releaseVersion.display)")
                 Spacer()
                 Button { page = .settings } label: {
                     Image(systemName: "gearshape")
@@ -307,6 +310,9 @@ struct GuardPanel: View {
                     .disabled(model.isBusy)
             }
             Divider()
+            Text(model.installedVersionLabel)
+                .font(.callout.weight(.semibold))
+                .textSelection(.enabled)
             Toggle("Automatic app update checks", isOn: Binding(get: { model.automaticUpdates }, set: model.setAutomaticUpdates))
             if model.supportsInAppUpdates {
                 Button("Check for Updates…", action: model.checkForUpdates)

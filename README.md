@@ -33,6 +33,8 @@ In **Settings**, use **Check source** to check Anthropic’s address list over a
 
 ## Everyday use
 
+The shield menu shows the installed version beside **Anti-Claude**. Open **Settings** to see the build number above the update controls.
+
 | What happens | What to expect |
 | --- | --- |
 | Your VPN reconnects or changes address | The firewall updates its rules automatically. |
