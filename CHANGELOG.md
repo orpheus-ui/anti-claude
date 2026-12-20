@@ -2,6 +2,11 @@
 
 All notable changes are documented here.
 
+## 0.2.4
+
+- Open Claude Desktop from the menu bar with a manual timezone or a fresh VPN timezone estimate in the packaged app.
+- Check firewall readiness and VPN availability again before launching.
+
 ## 0.2.3
 
 - Keep firewall and VPN timezone confirmations inside the menu-bar panel so their buttons stay interactive.

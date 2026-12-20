@@ -1,54 +1,65 @@
 <p align="center"><img src="Assets/mark.svg" width="104" alt="Anti-Claude app icon"></p>
 
-<h1 align="center">Anti-Claude</h1>
-<p align="center">A native macOS menu bar utility for VPN-aware Claude access.</p>
+<p align="center">A macOS menu bar firewall that keeps connections to Anthropic’s published IP ranges on your VPN.</p>
 <p align="center">
-  <a href="https://github.com/orpheus-ui/anti-claude/releases"><img alt="Release" src="https://img.shields.io/github/v/release/orpheus-ui/anti-claude?include_prereleases&color=c78d62"></a>
+  <a href="https://github.com/orpheus-ui/anti-claude/releases/latest"><img alt="Latest stable release" src="https://img.shields.io/github/v/release/orpheus-ui/anti-claude?color=c78d62"></a>
   <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-353b35">
-  <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-e89562">
+  <img alt="Apple silicon" src="https://img.shields.io/badge/Apple_silicon-arm64-353b35">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-353b35"></a>
 </p>
 
-> **Claude firewall for macOS.** Anti-Claude restricts Anthropic’s published Claude addresses to verified VPN tunnels. Enable it with administrator approval and it follows VPN changes. You can also opt in to start the firewall when you sign in.
+[**Download the latest stable release**](https://github.com/orpheus-ui/anti-claude/releases/latest) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
 
-## Download
+Enable the firewall once and keep using your usual VPN app. If your VPN disconnects, Anti-Claude blocks connections to the covered addresses. When it verifies a tunnel again, it automatically allows those connections through the tunnel. You can switch networks or reconnect without picking an adapter or rewriting firewall rules.
 
-Download the Apple silicon app from [GitHub Releases](https://github.com/orpheus-ui/anti-claude/releases). Both the disk image and application ZIP come with SHA-256 checksums. The same build is available from source.
+## Get started
 
-- **System:** Apple silicon Mac, macOS 14 or later.
-- **Distribution:** ad hoc signed; not Developer ID signed or notarized. macOS may prevent it from opening. Building from source is supported.
-- **Installation:** copy **AntiClaude.app** to Applications, then open it. Use its shield icon in the menu bar.
-- **Removal:** turn off **Start firewall at login** in Settings if enabled, then select **Turn off…** on the main panel. Quit and delete the app.
+You’ll need an Apple silicon Mac running macOS 14 or later, a VPN client that exposes a macOS tunnel, and administrator approval to enable the firewall.
 
-The downloadable app targets Apple silicon. The Network Extension is available as a development build.
+1. Download the `.dmg` from [GitHub Releases](https://github.com/orpheus-ui/anti-claude/releases/latest). A ZIP and SHA-256 checksums for both downloads are also available.
+2. Copy **AntiClaude.app** to **Applications** and open it. The app is ad hoc signed and ships without Apple notarization, so macOS may prevent it from opening. You can also [build it locally](#build-from-source).
+3. Click the shield in the menu bar, choose **Enable firewall**, and approve the macOS prompt.
+4. Connect your VPN. Check both the VPN and firewall status in the shield menu, then start a fresh Claude connection.
 
-## Features
+You can enable the firewall before connecting. Covered addresses stay blocked while Anti-Claude waits for a verified tunnel.
 
-- Automatically identifies connected macOS VPN services and displays their configured names.
-- Handles connection changes without exposing network interface names or IP addresses.
-- Uses a native popover anchored to the menu bar icon; clicking outside closes it.
-- Shows configured VPNs and their connection status on a dedicated page in the menu bar panel.
-- **Settings → Start firewall at login** optionally enables the firewall when your macOS account signs in.
-- Shows VPN connectivity and firewall status separately. Use **Enable firewall** to follow VPN changes automatically. [Firewall setup and scope](docs/DEVELOPMENT.md#packet-filter-firewall)
-- Offers an experimental [Claude Desktop launch timezone](docs/DESKTOP-TIMEZONE.md), including Canadian city presets. It requires a fresh launch through Anti-Claude and does not change the Mac timezone or geographical location.
-- Includes opt-in **Match with VPN** timezone estimation using the verified tunnel's public exit IP, independent of the VPN brand. Unverifiable or ambiguous VPN paths require a manual choice; compatibility with every provider is not yet established.
-- Downloads, verifies, and installs updates from the app. Use **Settings → Check for Updates…** or enable automatic checks. The app asks before installing and relaunches when the update is ready.
+## What the firewall covers
 
-Connect your VPN as usual and open Anti-Claude. There is no provider setup or adapter picker. Anti-Claude supports VPNs that macOS reports as connected services with a verifiable tunnel. If your VPN client offers a choice between a system VPN tunnel and a proxy-only mode, use the VPN tunnel. The menu shows when macOS reports a connection whose tunnel Anti-Claude could not verify. See [VPN troubleshooting](docs/DEVELOPMENT.md#vpn-troubleshooting).
+Anti-Claude uses macOS Packet Filter (PF) to restrict traffic by destination IP address across the Mac. The same rules apply to Claude Desktop, Claude Code, browsers, and other apps connecting to Anthropic’s published IPv4 and IPv6 ranges.
 
-## Enforcement development
+**Coverage ends at the published ranges.** Sign-in pages, CDNs, plugins, proxies, and third-party providers may use other addresses. Unrelated services sharing a covered address can also be affected. With split tunneling, a covered connection routed outside the VPN is blocked. Anti-Claude leaves routing to your VPN client.
 
-The repository contains a socket filter, packet filter, native messaging helper, and browser warning page companion. These require a separately signed and approved system extension. They have not completed live integration validation.
+In **Settings**, use **Check source** to check Anthropic’s address list over a verified VPN, or enable **Automatic Claude IP source checks**. If a check fails, Anti-Claude keeps the last valid list.
 
-The current experimental policy targets Claude Desktop, identifiable Claude domains, and Anthropic's bundled core IP ranges. Shared destination addresses can still affect unrelated traffic. See the [implementation status](docs/IMPLEMENTATION-STATUS.md) for a summary of what was built, local test results, and the remaining work.
+## Everyday use
 
-See the [development guide](docs/DEVELOPMENT.md) for architecture, signing, browser integration, scope limitations, and the validation checklist. See [SECURITY.md](SECURITY.md) for the security model and [PRIVACY.md](docs/PRIVACY.md) for local data handling.
+| What happens | What to expect |
+| --- | --- |
+| Your VPN reconnects or changes address | The firewall updates its rules automatically. |
+| You quit Anti-Claude | The firewall helper keeps running until you turn it off or restart the Mac. |
+| You restart your Mac | The current rules clear. Enable **Settings → Start firewall at login** to start protection when you sign in. This is off by default and requires administrator approval. |
+| You want to stop the firewall | Choose **Turn off… → Turn off** and approve the macOS prompt. The login setting is separate. |
+| You want to update | Choose **Settings → Check for Updates…** or enable automatic checks. Once you approve installation, the release app verifies the signed update, installs it, and relaunches. |
 
-The [mitmproxy backend assessment](docs/MITMPROXY-ASSESSMENT.md) records encrypted passthrough tests and why the evaluated redirector cannot currently provide standalone enforcement.
+To uninstall, disable **Start firewall at login** first, turn off the active firewall, then quit and delete **AntiClaude.app**.
 
-## Build
+### If Claude stays blocked
 
-Requires macOS 14+, Swift 6 / Xcode 16+, Python 3, and Node.js for browser tests. No third-party Swift or JavaScript packages are required.
+- **VPN connected but unverified** — Open the VPN list in the shield menu. Anti-Claude needs a connected macOS VPN service with a live tunnel and a usable address. Choose tunnel mode if your client also offers a proxy-only mode.
+- **VPN verified but firewall still blocking** — Choose **Retry** if available to refresh the firewall helper, especially after an update. Then try a new connection.
+- **Firewall won’t start** — A custom PF configuration can prevent setup. See [VPN troubleshooting](docs/DEVELOPMENT.md#vpn-troubleshooting) and [firewall setup](docs/DEVELOPMENT.md#packet-filter-firewall).
+
+## Desktop timezone and privacy
+
+Under **Desktop timezone**, search for a city or timezone, use your Mac’s timezone, or opt in to **Match with VPN**. Matching estimates the timezone from your VPN exit IP. Cloudflare DNS and ipapi.is receive that IP during the lookup. Choose a manual timezone or **Use Mac timezone** to stop matching.
+
+Fully quit Claude Desktop, connect your VPN, and enable the firewall. Choose **Open Claude Desktop** from the shield menu to request the selected timezone for that launch. Your Mac’s timezone stays unchanged. If matching fails, choose a timezone manually or retry. See the [timezone guide](docs/DESKTOP-TIMEZONE.md) for compatibility details.
+
+Anti-Claude reads VPN status locally. It collects no analytics and does not inspect conversations. The firewall helper makes no network requests. See [Privacy](docs/PRIVACY.md) for what the app stores and which services receive timezone, address list, and update requests.
+
+## Build from source
+
+Use macOS 14 or later with Xcode 16 or later and Swift 6. The checks also require Python 3 and Node.js.
 
 ```sh
 git clone https://github.com/orpheus-ui/anti-claude.git
@@ -58,16 +69,10 @@ zsh Scripts/build-app.sh
 open build/AntiClaude.app
 ```
 
-To produce a release ZIP, disk image, and signed update feed, follow the [release packaging steps](docs/DEVELOPMENT.md#package-an-update).
+Local builds link to GitHub releases for updates. See [release packaging](docs/DEVELOPMENT.md#package-an-update) to build the disk image, ZIP, and signed update feed.
 
-Signing information belongs in the ignored file `Configuration/Local.xcconfig`. Never commit signing certificates, provisioning profiles, credentials, local build logs, or screenshots containing personal information.
+The separate Network Extension and browser companion are experimental. They require a signed, approved extension and further integration testing. The stable firewall works without either component.
 
-## Project
+[Development guide](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Security and vulnerability reporting](SECURITY.md) · [MIT license](LICENSE)
 
-[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Privacy](docs/PRIVACY.md) · [Development](docs/DEVELOPMENT.md)
-
-Anti-Claude is an independent community project. It is not affiliated with or endorsed by Anthropic or any VPN provider.
-
-## License
-
-[MIT](LICENSE).
+Anti-Claude is an independent community project with no affiliation with or endorsement from Anthropic or any VPN provider.

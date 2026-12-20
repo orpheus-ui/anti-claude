@@ -21,7 +21,8 @@ footer{border-top:1px solid #d8d5cc;margin-top:40px;padding-top:18px;font-size:1
 <p>A native macOS menu bar utility for VPN-aware Claude access. Anti-Claude follows VPN changes automatically after you enable the firewall.</p>
 <section class="notice"><strong>Claude firewall</strong><p>Choose Enable firewall to restrict Anthropic’s published addresses to your VPN. After administrator approval, the helper follows VPN changes until you turn the firewall off or restart your Mac.</p></section>
 <ol><li>Copy <strong>AntiClaude.app</strong> to <strong>Applications</strong>.</li><li>Open the app and click its shield icon in the menu bar.</li><li>Connect a macOS VPN to see its name and status automatically.</li></ol>
+<p>To use a custom timezone, enable the firewall, select <strong>Desktop timezone</strong>, fully quit Claude, then choose <strong>Open Claude Desktop</strong> from the shield menu.</p>
 <p>Apple silicon · macOS 14+ · Version @RELEASE_VERSION@</p>
-<p>The app is ad hoc signed and is not notarized. macOS may prevent it from opening. Developers can build from source; a signed enforcement release is not yet available.</p>
+<p>The app is ad hoc signed and is not notarized. macOS may prevent it from opening. You can also build from source.</p>
 <p><a href="https://github.com/orpheus-ui/anti-claude">Source & documentation</a> · <a href="https://github.com/orpheus-ui/anti-claude/releases">Releases</a></p>
 <footer>MIT License · Independent community project · No affiliation with Anthropic or VPN providers.</footer></main></html>'''.replace('@RELEASE_VERSION@', release_version))

@@ -3,6 +3,17 @@ import Testing
 @testable import GuardCore
 
 struct CoreFirewallPolicyTests {
+    @Test func desktopLaunchRequiresFreshFirewallAndVerifiedVPN() {
+        let status = PacketFirewallStatus(mode: .automatic, phase: .vpnOnly, updatedAt: 10)
+        let ready = status.protectionState(hasVerifiedVPN: true, uptime: 11)
+        #expect(ready.allowsDesktopLaunch(hasVerifiedVPN: true))
+        #expect(!ready.allowsDesktopLaunch(hasVerifiedVPN: false))
+        let stale = status.protectionState(hasVerifiedVPN: true, uptime: 18)
+        for state in [stale, .blocked, .checking, .settingUp, .off, .needsAttention] {
+            #expect(!state.allowsDesktopLaunch(hasVerifiedVPN: true))
+        }
+    }
+
     @Test func followingVPNRevokesAndReplacesTunnelExceptions() throws {
         let first = TunnelInterface(name: "utun2", index: 12, addresses: ["10.8.0.2"])
         let second = TunnelInterface(name: "utun5", index: 22, addresses: ["10.9.0.3"])

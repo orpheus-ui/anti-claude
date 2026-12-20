@@ -201,19 +201,15 @@ struct GuardPanel: View {
             }
             .buttonStyle(PanelRowStyle())
             .disabled(model.isLaunchingClaude)
-            if !model.usesPacketFilter {
-                Button(model.isLaunchingClaude ? "Opening…" : "Open Claude Desktop", action: model.openClaudeDesktop)
-                    .disabled(model.isLaunchingClaude || model.matchingVPNTimeZone || model.claudeIsRunning || !model.canAccess)
-            }
+            Button(model.isLaunchingClaude ? "Opening…" : "Open Claude Desktop", action: model.openClaudeDesktop)
+                .disabled(model.isLaunchingClaude || model.matchingVPNTimeZone || model.claudeIsRunning || !model.canLaunchDesktop)
             if model.matchesVPNTimeZone {
                 Button("Refresh VPN timezone", action: model.refreshVPNTimeZone)
                     .disabled(model.matchingVPNTimeZone || model.isLaunchingClaude || !model.hasConnectedVPN)
             }
-            if !model.usesPacketFilter || model.matchesVPNTimeZone || model.timeZoneMessage != nil {
-                Text(model.desktopTimeZoneCaption)
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(model.desktopTimeZoneCaption)
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

@@ -3,6 +3,10 @@ import Foundation
 public enum ProtectionState: Sendable {
     case off, settingUp, checking, needsAttention, blocked, ready
 
+    public func allowsDesktopLaunch(hasVerifiedVPN: Bool) -> Bool {
+        self == .ready && hasVerifiedVPN
+    }
+
     public static func resolve(isEnabled: Bool, isSettingUp: Bool,
                                isInitialCheck: Bool, health: ProviderHealth?, healthIsFresh: Bool,
                                configurationMatches: Bool) -> ProtectionState {

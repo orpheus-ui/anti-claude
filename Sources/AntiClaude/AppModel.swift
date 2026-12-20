@@ -84,23 +84,20 @@ import GuardCore
                  configurationMatches: health?.configurationRevision == applied.revision)
     }
 
-    var canAccess: Bool { !usesPacketFilter && protectionState == .ready }
+    var canLaunchDesktop: Bool { protectionState.allowsDesktopLaunch(hasVerifiedVPN: hasConnectedVPN) }
     var hasConnectedVPN: Bool { detectedVPN.isAvailable && !detectedVPN.trustedTunnels.isEmpty }
     var desktopTimeZoneSelectionLabel: String { matchesVPNTimeZone ? "Match with VPN" : desktopTimeZone.label }
     var desktopTimeZoneCaption: String {
         if isLaunchingClaude { return matchesVPNTimeZone ? "Matching the VPN timezone before launch…" : "Opening Claude Desktop…" }
         if matchingVPNTimeZone { return "Finding the VPN exit timezone…" }
         if let timeZoneMessage { return timeZoneMessage }
-        if usesPacketFilter {
-            if let matchedVPNTimeZone, matchesVPNTimeZone { return "VPN estimate · \(matchedVPNTimeZone.label)" }
-            return "Applying this timezone on launch requires the Network Extension build."
-        }
         if claudeIsRunning { return "Quit Claude, then open it here to apply." }
+        if !hasConnectedVPN { return "Connect a verified VPN to open Claude." }
+        if !canLaunchDesktop { return "Launch requires active traffic protection." }
         if matchesVPNTimeZone {
             return matchedVPNTimeZone.map { "VPN estimate: \($0.label). Applies on next launch." }
                 ?? "Matches the VPN exit when opened here."
         }
-        if !canAccess { return "Launch requires active traffic protection." }
         return "Applies when opened here. Mac timezone stays unchanged."
     }
     var headline: String {
@@ -338,7 +335,7 @@ import GuardCore
 
     func openClaudeDesktop() {
         guard !isLaunchingClaude, !matchingVPNTimeZone else { return }
-        guard canAccess else {
+        guard protectionState == .ready else {
             timeZoneMessage = "Active traffic protection is required before opening Claude here."
             return
         }
@@ -352,14 +349,25 @@ import GuardCore
             defer { isLaunchingClaude = false }
             do {
                 var requestedTimeZone = desktopTimeZone
+                var matchedTunnel: TunnelInterface?
                 if matchesVPNTimeZone {
                     let tunnel = try lookupTunnel()
                     let result = try await VPNTimeZoneClient.lookup(tunnel: tunnel)
-                    guard VPNDetector.capture().trustedTunnels == [tunnel] else { throw VPNTimeZoneClient.LookupError.tunnelChanged }
+                    matchedTunnel = tunnel
                     requestedTimeZone = result.timeZone
-                    matchedVPNTimeZone = result.timeZone
                 }
-                guard !VPNDetector.capture().trustedTunnels.isEmpty else { throw VPNTimeZoneClient.LookupError.noVerifiedTunnel }
+                // A VPN lookup can outlive the firewall session.
+                if usesPacketFilter { refreshPacketFirewall() }
+                let vpn = VPNDetector.capture()
+                guard vpn.isAvailable, !vpn.trustedTunnels.isEmpty else { throw VPNTimeZoneClient.LookupError.noVerifiedTunnel }
+                if let matchedTunnel {
+                    guard vpn.trustedTunnels == [matchedTunnel] else { throw VPNTimeZoneClient.LookupError.tunnelChanged }
+                    matchedVPNTimeZone = requestedTimeZone
+                }
+                guard protectionState(at: Date()) == .ready else {
+                    timeZoneMessage = "Active traffic protection is required before opening Claude here."
+                    return
+                }
                 try await DesktopLauncher.launch(timeZone: requestedTimeZone)
             }
             catch {
